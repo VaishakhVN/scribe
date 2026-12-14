@@ -53,8 +53,8 @@ the second one in a private window.
    rename or share it.
 4. Copy the address, switch to Charlie and open it: access is denied.
 5. As Alice, change Bob to **Viewer**. Bob can now read the document but not change it.
-6. For a version conflict, open the document as Alice and, in a private window, as Bob.
-   Edit in both, save one, then save the other.
+6. For a version conflict, make Bob an Editor again. Open the document as Alice and, in a
+   private window, as Bob. Edit in both, save one, then save the other.
 
 ## Commands
 
