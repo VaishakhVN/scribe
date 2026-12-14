@@ -94,7 +94,9 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
               <h1>{draft.title}</h1>
               <p className="shared-note">
                 Shared by {document.owner.displayName}. You can{' '}
-                {canEdit ? 'edit the content.' : 'read this document but not change it.'}
+                {canEdit && draft.problem?.kind !== 'read-only'
+                  ? 'edit the content.'
+                  : 'read this document but not change it.'}
               </p>
             </>
           )}

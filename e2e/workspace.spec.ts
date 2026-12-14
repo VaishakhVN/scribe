@@ -499,6 +499,7 @@ test('keeps unsaved edits when an editor becomes a viewer', async ({ browser }) 
 
   await bob.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(bob.getByRole('alert')).toContainText('Your access is now view only');
+  await expect(bob.getByText('You can edit the content.')).toHaveCount(0);
   await expect(editor(bob)).toHaveText('original unsaved work');
   await bob.getByRole('button', { name: 'Save my edits as a copy' }).click();
   await expect(title(bob)).toHaveValue(`${name} (my copy)`);

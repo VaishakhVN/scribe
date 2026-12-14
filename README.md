@@ -13,7 +13,8 @@ information. After 15 idle minutes the first visit takes about a minute.
 - Create, rename, edit, save and reopen documents.
 - Bold, italic, underline, headings 1 to 3, bulleted and numbered lists, undo and redo.
 - Import a plain-text `.txt` file (UTF-8 or UTF-16, up to 200 KB) as a new document.
-- Share a document with another demo user, and remove access again.
+- Share a document with another demo user as a **Viewer** (read only) or **Editor**, change the
+  role later, and remove access again.
 - Show owned and shared documents in separate lists.
 - Warn before unsaved edits are lost, and never overwrite a newer version.
 
@@ -47,11 +48,12 @@ the second one in a private window.
 ## Try it
 
 1. As Alice, create a document, format some text and press **Save** (or Ctrl+S).
-2. Choose **Share** and give Bob access.
+2. Choose **Share**, pick **Editor** for Bob and give access.
 3. Switch to Bob. The document is under "Shared with me"; Bob can edit it, but cannot
    rename or share it.
 4. Copy the address, switch to Charlie and open it: access is denied.
-5. For a version conflict, open the document as Alice and, in a private window, as Bob.
+5. As Alice, change Bob to **Viewer**. Bob can now read the document but not change it.
+6. For a version conflict, open the document as Alice and, in a private window, as Bob.
    Edit in both, save one, then save the other.
 
 ## Commands
@@ -94,10 +96,10 @@ Errors always have the shape `{ "error": { "code", "message", "details"? } }`.
 | `GET /api/documents` | user | `{ owned, shared }` |
 | `POST /api/documents` `{title?, content?}` | user | Create |
 | `POST /api/documents/import` | user | Create from a `.txt` request body (`Content-Type: text/plain`, URI-encoded name in `X-File-Name`) |
-| `GET /api/documents/:id` | owner, editor | Open |
+| `GET /api/documents/:id` | owner, editor, viewer | Open |
 | `PATCH /api/documents/:id` `{version, content?, title?}` | owner, editor | Save; only the owner may send `title` |
-| `GET /api/documents/:id/shares` | owner | List people with access |
-| `POST /api/documents/:id/shares` `{username}` | owner | Share |
+| `GET /api/documents/:id/shares` | owner | List people with access and their roles |
+| `POST /api/documents/:id/shares` `{username, role?}` | owner | Share as `viewer` (default) or `editor`, or change a role |
 | `DELETE /api/documents/:id/shares/:userId` | owner | Revoke |
 
 ## Deployment
