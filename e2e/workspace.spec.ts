@@ -3,7 +3,7 @@ import { type Browser, type Page, expect, test } from '@playwright/test';
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Document content' });
 const title = (page: Page) => page.getByRole('textbox', { name: 'Document title' });
 const saveStatus = (page: Page) => page.locator('.save-status');
-const section = (page: Page, name: 'Owned by me' | 'Shared with me') =>
+const section = (page: Page, name: 'My documents' | 'Shared with me') =>
   page.getByRole('region', { name });
 const unsavedDialog = (page: Page) => page.getByRole('dialog', { name: 'Save your changes first?' });
 const demoUser = (page: Page, name: string) =>
@@ -115,9 +115,9 @@ test('creates, formats, saves and reopens a document', async ({ browser }) => {
   await page.reload();
   await expectFormatting();
 
-  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' }).click();
+  await section(page, 'My documents').getByRole('button', { name: 'Welcome to Scribe' }).click();
   await expect(title(page)).toHaveValue('Welcome to Scribe');
-  await section(page, 'Owned by me').getByRole('button', { name }).click();
+  await section(page, 'My documents').getByRole('button', { name }).click();
   await expectFormatting();
 });
 
@@ -182,7 +182,7 @@ test('shares with Bob, denies Charlie, and revokes access', async ({ browser }) 
   const path = new URL(alice.url()).pathname;
 
   const bob = await openAs(browser, 'Bob');
-  await expect(section(bob, 'Owned by me').getByRole('button', { name })).toHaveCount(0);
+  await expect(section(bob, 'My documents').getByRole('button', { name })).toHaveCount(0);
   await section(bob, 'Shared with me').getByRole('button', { name }).click();
   await expect(bob.getByRole('heading', { name })).toBeVisible();
   await expect(bob.getByText('Shared by Alice')).toBeVisible();
@@ -256,7 +256,7 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
   const page = await openAs(browser, 'Alice');
   const name = uniqueTitle('Unsaved');
   await createSaved(page, name, 'saved ');
-  const welcome = section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' });
+  const welcome = section(page, 'My documents').getByRole('button', { name: 'Welcome to Scribe' });
   const dialog = unsavedDialog(page);
 
   // Switching documents: keep editing, then save and continue.
@@ -269,7 +269,7 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
   await welcome.click();
   await dialog.getByRole('button', { name: 'Save and continue' }).click();
   await expect(title(page)).toHaveValue('Welcome to Scribe');
-  await section(page, 'Owned by me').getByRole('button', { name }).click();
+  await section(page, 'My documents').getByRole('button', { name }).click();
   await expect(editor(page)).toContainText('kept');
 
   // Switching users: cancelling leaves the user unchanged, discarding switches.
@@ -393,7 +393,7 @@ for (const width of [1280, 375]) {
     expect(hidden).toEqual({ x: 0, y: 0 });
 
     if (width < 760) await page.getByRole('button', { name: 'Documents', exact: true }).click();
-    const entry = section(page, 'Owned by me').getByTitle(name);
+    const entry = section(page, 'My documents').getByTitle(name);
     await expect(entry).toBeVisible();
     const layout = await entry.evaluate((el) => {
       const list = el.closest('.document-lists')!;
@@ -412,7 +412,7 @@ test('works on a narrow screen', async ({ browser }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   await expect(page.getByRole('navigation')).toBeHidden();
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
-  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' }).click();
+  await section(page, 'My documents').getByRole('button', { name: 'Welcome to Scribe' }).click();
   await expect(editor(page)).toBeVisible();
   await expect(page.getByRole('navigation')).toBeHidden();
   const overflow = await page.evaluate(
@@ -555,4 +555,157 @@ test('moves keyboard focus into the narrow-screen menu and back', async ({ brows
   await expect(page.getByRole('navigation').getByRole('button').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
+});
+
+test('lists recent documents on the welcome screen at every width', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Recent');
+  await createSaved(alice, name, 'text');
+  await setAccess(alice, 'Give access to Bob', 'Viewer');
+
+  const bob = await openAs(browser, 'Bob');
+  const entry = bob.getByRole('region', { name: 'Recent documents' }).getByRole('button', { name });
+  await expect(entry).toContainText('Alice');
+  await expect(entry).toContainText('Viewer');
+  for (const width of [1280, 1001, 1000, 800, 761, 375]) {
+    await bob.setViewportSize({ width, height: 740 });
+    const box = await entry.getByText(name).boundingBox();
+    expect(box!.width, `title width at ${width}px`).toBeGreaterThan(150);
+  }
+  await entry.click();
+  await expect(bob.getByRole('region', { name: 'Document content' })).toHaveText('text');
+});
+
+test('moves between workspace pages and back from a document without losing edits', async ({
+  browser,
+}) => {
+  const page = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Navigation');
+  await createSaved(page, name, 'text');
+  const heading = (text: string) => page.getByRole('heading', { level: 1, name: text, exact: true });
+  const nav = (text: string) =>
+    page.getByRole('navigation').getByRole('button', { name: text, exact: true });
+
+  await nav('My documents').click();
+  await expect(heading('My documents')).toBeVisible();
+  await expect(nav('My documents')).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveTitle('My documents · Alice · Scribe');
+  expect(new URL(page.url()).pathname).toBe('/');
+  await page.getByRole('main').getByRole('button', { name }).click();
+
+  // Leaving with unsaved edits asks first, then returns to the page the document came from.
+  await editor(page).press('Control+End');
+  await page.keyboard.type(' unsaved');
+  await page.getByRole('button', { name: 'Back to My documents' }).click();
+  await unsavedDialog(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(editor(page)).toHaveText('text unsaved');
+  await nav('Home').click();
+  await unsavedDialog(page).getByRole('button', { name: 'Keep editing' }).click();
+  await page.getByRole('button', { name: 'Back to My documents' }).click();
+  await unsavedDialog(page).getByRole('button', { name: 'Save and continue' }).click();
+  await expect(heading('My documents')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name }).click();
+  await expect(editor(page)).toHaveText('text unsaved');
+
+  await nav('Shared with me').click();
+  await expect(heading('Shared with me')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name })).toHaveCount(0);
+});
+
+test('searches only documents the user can open', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const shared = uniqueTitle('Résumé review');
+  const hidden = uniqueTitle('Résumé private');
+  await createSaved(alice, hidden, 'secret');
+  await createSaved(alice, shared, 'text');
+  await setAccess(alice, 'Give access to Bob', 'Viewer');
+
+  const bob = await openAs(browser, 'Bob');
+  const main = bob.getByRole('main');
+  await bob.getByRole('searchbox').fill(`review resume ${shared.split(' ')[2]}`);
+  await expect(bob.getByRole('status')).toHaveText('1 document found');
+  await expect(main.getByRole('button', { name: shared })).toBeVisible();
+  await bob.getByRole('searchbox').fill(hidden);
+  await expect(bob.getByText('No titles match')).toBeVisible();
+  await expect(main.getByRole('button', { name: hidden })).toHaveCount(0);
+  await bob.getByRole('button', { name: 'Clear search' }).click();
+  await expect(bob.getByRole('searchbox')).toBeFocused();
+  await main.getByRole('button', { name: shared }).click();
+  await expect(bob.locator('.document-actions')).toHaveText('View only');
+});
+
+for (const [template, sections] of [
+  ['Meeting notes', ['Agenda', 'Decisions', 'Action items']],
+  ['Project brief', ['Summary', 'Goals', 'Scope', 'Milestones', 'Open questions']],
+] as const) {
+  test(`creates an editable document from the ${template} template`, async ({ browser }) => {
+    const page = await openAs(browser, 'Alice');
+    await page.getByRole('main').getByRole('button', { name: `${template} ` }).first().click();
+    await expect(title(page)).toHaveValue(template);
+    await expect(title(page)).toBeFocused();
+    const name = uniqueTitle(template);
+    await page.keyboard.type(name);
+    await expect(editor(page).locator('h2')).toHaveText([...sections]);
+    await editor(page).press('Control+End');
+    await page.keyboard.type(' edited');
+    await save(page);
+    await page.reload();
+    await expect(title(page)).toHaveValue(name);
+    await expect(editor(page).locator('h2')).toHaveText([...sections]);
+    await expect(editor(page)).toContainText(' edited');
+  });
+}
+
+test('imports a text file from the workspace', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Import a text file' }).click();
+  const name = uniqueTitle('From home');
+  await (
+    await chooser
+  ).setFiles({ name: `${name}.txt`, mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(title(page)).toHaveValue(name);
+});
+
+test('explains empty pages', async ({ browser }) => {
+  const page = await openAs(browser, 'Charlie');
+  await page.route('**/api/documents', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { owned: [], shared: [] } })
+      : route.continue(),
+  );
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('button', { name: 'Shared with me', exact: true }).click();
+  await expect(page.getByText('Nothing shared with you yet')).toBeVisible();
+  await nav.getByRole('button', { name: 'My documents', exact: true }).click();
+  await page.getByRole('button', { name: 'Create a document' }).click();
+  await expect(title(page)).toHaveValue('Untitled document');
+});
+
+test('follows the system theme until one is chosen, then remembers the choice', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ colorScheme: 'dark' });
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) expect.soft(message.text()).toBe('');
+  });
+  const background = page.locator('html');
+  const [light, dark] = ['rgb(255, 255, 255)', 'rgb(29, 33, 32)'];
+  await page.goto('/');
+  await expect(background).toHaveCSS('background-color', dark);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(background).toHaveCSS('background-color', light);
+  await expect(page.getByRole('button', { name: 'Use dark theme' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Use dark theme' }).click();
+  await expect(background).toHaveCSS('background-color', dark);
+  await page.getByRole('button', { name: 'Alice', exact: true }).click();
+  await page.reload();
+  await expect(background).toHaveCSS('background-color', dark);
+  await page.getByRole('button', { name: 'Use light theme' }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(page.getByText('Hello, Alice')).toBeVisible();
+  await expect(background).toHaveCSS('background-color', light);
 });

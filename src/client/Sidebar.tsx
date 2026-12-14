@@ -1,17 +1,23 @@
-import { FilePlus2, Upload } from 'lucide-react';
-import { useRef } from 'react';
+import { FilePlus2, Files, House, Upload, Users } from 'lucide-react';
+import type { ReactNode, RefObject } from 'react';
 import { IMPORT_MAX_LABEL } from '../shared/limits';
 import type { DocumentList, DocumentSummary, User } from '../shared/types';
 import { Brand } from './Brand';
+import { DocumentIcon } from './documentDisplay';
+import { type Place, PLACE_NAMES } from './places';
 import { SandboxNotice } from './SandboxNotice';
-import { TwoUserTip } from './TwoUserTip';
+import { ThemeToggle } from './theme';
 
 interface Props {
   user: User;
   users: User[];
   documents: DocumentList | undefined;
   listError: string | undefined;
+  /** The workspace page on screen, or undefined while a document is open. */
+  place: Place | undefined;
   openId: string | undefined;
+  fileInput: RefObject<HTMLInputElement | null>;
+  onGo: (place: Place) => void;
   onOpen: (id: string) => void;
   onNew: () => void;
   onImport: (file: File) => void;
@@ -20,26 +26,28 @@ interface Props {
 }
 
 export function Sidebar(props: Props) {
-  const { user, users, documents, listError, openId, onOpen } = props;
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { user, users, documents, listError, place, openId, fileInput, onGo, onOpen } = props;
 
   return (
     <nav id="sidebar" className="sidebar" aria-label="Documents">
-      <Brand />
+      <div className="brand-row">
+        <Brand />
+        <ThemeToggle />
+      </div>
       <div className="sidebar-actions">
         <button className="button primary" onClick={props.onNew}>
           <FilePlus2 /> New document
         </button>
         <button
-          className="button"
+          className="button quiet"
           aria-describedby="import-help"
           onClick={() => fileInput.current!.click()}
         >
           <Upload /> Import file
         </button>
-        <p id="import-help" className="hint">
-          Plain text only (.txt), up to {IMPORT_MAX_LABEL}
-        </p>
+        <span id="import-help" className="hint">
+          .txt, up to {IMPORT_MAX_LABEL}
+        </span>
         <input
           ref={fileInput}
           type="file"
@@ -64,24 +72,31 @@ export function Sidebar(props: Props) {
           </div>
         )}
         {!documents && !listError && <p className="hint">Loading documents…</p>}
-        {documents && (
-          <>
-            <Section
-              heading="Owned by me"
-              empty="Nothing yet. Create a document or import a text file."
-              documents={documents.owned}
-              openId={openId}
-              onOpen={onOpen}
-            />
-            <Section
-              heading="Shared with me"
-              empty="Nobody has shared a document with you."
-              documents={documents.shared}
-              openId={openId}
-              onOpen={onOpen}
-            />
-          </>
-        )}
+        <button
+          className="nav-item"
+          aria-current={place === 'home' ? 'page' : undefined}
+          onClick={() => onGo('home')}
+        >
+          <House /> {PLACE_NAMES.home}
+        </button>
+        <Section
+          name="mine"
+          icon={<Files />}
+          place={place}
+          documents={documents?.owned}
+          openId={openId}
+          onGo={onGo}
+          onOpen={onOpen}
+        />
+        <Section
+          name="shared"
+          icon={<Users />}
+          place={place}
+          documents={documents?.shared}
+          openId={openId}
+          onGo={onGo}
+          onOpen={onOpen}
+        />
       </div>
 
       <div className="demo-user">
@@ -104,9 +119,8 @@ export function Sidebar(props: Props) {
           ))}
         </div>
         <p id="demo-user-help" className="hint">
-          Switching needs no password. It is not real authentication.
+          No passwords. To use two people at once, open one of them in a private window.
         </p>
-        <TwoUserTip />
         <SandboxNotice />
       </div>
     </nav>
@@ -114,41 +128,43 @@ export function Sidebar(props: Props) {
 }
 
 interface SectionProps {
-  heading: string;
-  empty: string;
-  documents: DocumentSummary[];
+  name: 'mine' | 'shared';
+  icon: ReactNode;
+  place: Place | undefined;
+  documents: DocumentSummary[] | undefined;
   openId: string | undefined;
+  onGo: (place: Place) => void;
   onOpen: (id: string) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
-function Section({ heading, empty, documents, openId, onOpen }: SectionProps) {
+/** A link to one page of the workspace, with that page's documents under it. */
+function Section({ name, icon, place, documents, openId, onGo, onOpen }: SectionProps) {
   return (
-    <section aria-label={heading}>
-      <h2>{heading}</h2>
-      {documents.length === 0 && <p className="hint">{empty}</p>}
+    <section aria-label={PLACE_NAMES[name]}>
+      <button
+        className="nav-item"
+        aria-current={place === name ? 'page' : undefined}
+        onClick={() => onGo(name)}
+      >
+        {icon} {PLACE_NAMES[name]}
+        <span className="count" aria-hidden="true">
+          {documents?.length}
+        </span>
+      </button>
       <ul>
-        {documents.map((d) => (
+        {documents?.map((d) => (
           <li key={d.id}>
             <button
               className="document-link"
               aria-current={d.id === openId ? 'page' : undefined}
               onClick={() => onOpen(d.id)}
             >
+              <DocumentIcon role={d.role} />
               <span className="name" title={d.title}>
                 {d.title}
               </span>
-              <small>
-                {d.role !== 'owner' && `From ${d.owner.displayName} · `}
-                {d.role === 'viewer' && 'View only · '}
-                {dateFormat.format(new Date(d.updatedAt))}
-              </small>
+              {d.role === 'viewer' && <span className="sr-only">View only</span>}
+              {d.role !== 'owner' && <small>{d.owner.displayName}</small>}
             </button>
           </li>
         ))}

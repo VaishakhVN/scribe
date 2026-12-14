@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { User } from '../shared/types';
 import {
@@ -7,8 +8,10 @@ import {
   setActingUser,
   setSessionLostHandler,
 } from './api';
+import { Avatar } from './Avatar';
 import { Brand } from './Brand';
 import { SandboxNotice } from './SandboxNotice';
+import { ThemeToggle } from './theme';
 import { TwoUserTip } from './TwoUserTip';
 import { Workspace } from './Workspace';
 
@@ -72,26 +75,30 @@ export function App() {
 
   if (!user) {
     return (
-      <main className="centered">
-        <Brand />
+      <main className="sign-in">
+        <div className="brand-row">
+          <Brand />
+          <ThemeToggle />
+        </div>
         <h1>Choose a demo user</h1>
         <p>
-          Each one has their own documents, so you can try sharing between them. There are no
-          passwords: this is for demonstration only, not real authentication.
+          Each has their own documents, so you can try sharing between them. There are no passwords:
+          this is a demonstration, not real authentication.
         </p>
-        <SandboxNotice />
         {error && <p role="alert">{error}</p>}
         <div className="user-choices">
           {users.map((u) => (
             <button
               key={u.id}
-              className="button"
               onClick={() => signIn(u.username).catch((err: unknown) => setError(errorMessage(err)))}
             >
+              <Avatar user={u} />
               {u.displayName}
+              <ArrowRight aria-hidden="true" />
             </button>
           ))}
         </div>
+        <SandboxNotice />
         <TwoUserTip />
       </main>
     );

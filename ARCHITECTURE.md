@@ -23,7 +23,9 @@ same-origin. In development Vite serves the client and proxies `/api/`.
 | `src/server/import.ts` | Converts an uploaded text file to a document |
 | `src/server/schema.ts`, `seed.ts` | Idempotent tables and demo data |
 | `src/client/App.tsx` | Session: loading, sign-in, current user |
-| `src/client/Workspace.tsx` | Document list, open document, and every action that leaves it |
+| `src/client/Workspace.tsx` | Workspace page or open document, and every action that leaves it |
+| `src/client/Library.tsx`, `places.ts`, `templates.ts` | Home, My documents, Shared with me; search; templates |
+| `src/client/theme.tsx`, `public/theme.js` | Light and dark themes |
 | `src/client/DocumentEditor.tsx` | One open document: title, editor, sharing, save problems |
 | `src/client/useDocumentDraft.ts` | Unsaved-change tracking and saving |
 | `src/client/editorExtensions.ts` | The Tiptap schema |
@@ -124,6 +126,13 @@ mismatch with `409 SESSION_CHANGED`. The header only narrows access, never grant
   does not keep Neon awake or restart the app during a database outage.
 - **No router library.** One address pattern, `/d/:id`, lets a refresh or link reopen a
   document. Moving between documents does not add browser history entries.
+- **Search covers titles, in the browser.** The list already holds every title the user can
+  open and nothing else, so search needs no new endpoint and cannot reveal other documents.
+  Searching document text would need a server query.
+- **Templates are client-side content** sent to the ordinary create endpoint, so they pass the
+  same validation as any document. Tests save each one and reopen it.
+- **One set of colour tokens.** Each has a light and a dark value (CSS `light-dark()`), so
+  components do not know the theme. A small script applies a saved choice before first paint.
 - **Sharing lists all demo users.** Right for three seeded accounts; real use would need
   a search by name or email.
 - **Tests use real PostgreSQL.** They need Docker, but constraints, JSONB and

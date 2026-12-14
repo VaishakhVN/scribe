@@ -1,14 +1,18 @@
-import { Menu } from 'lucide-react';
+import { Menu, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IMPORT_MAX_BYTES, IMPORT_MAX_LABEL, TITLE_MAX_LENGTH } from '../shared/limits';
 import type { DocumentDetail, DocumentList, User } from '../shared/types';
 import { api, errorMessage, hasCode } from './api';
+import { Banner } from './Banner';
 import { DocumentEditor, type EditorHandle } from './DocumentEditor';
+import { Library } from './Library';
+import { type Place, PLACE_NAMES } from './places';
 import { Sidebar } from './Sidebar';
+import { BLANK } from './templates';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 
 type View =
-  | { kind: 'empty' }
+  | { kind: 'library' }
   | { kind: 'loading'; id: string }
   | { kind: 'failed'; id: string; message: string; canRetry: boolean }
   | { kind: 'open'; document: DocumentDetail };
@@ -39,12 +43,15 @@ function checkImportFile(file: File): string | undefined {
 export function Workspace({ user, users, sessionLost, signIn }: Props) {
   const [documents, setDocuments] = useState<DocumentList>();
   const [listError, setListError] = useState<string>();
-  const [view, setView] = useState<View>({ kind: 'empty' });
+  const [view, setView] = useState<View>({ kind: 'library' });
+  /** The page shown when no document is open, and the one that closing a document returns to. */
+  const [place, setPlace] = useState<Place>('home');
   const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string }>();
   const [pendingLeave, setPendingLeave] = useState<{ proceed: () => void }>();
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const editorRef = useRef<EditorHandle>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const latestOpen = useRef(0);
 
   const refreshList = useCallback(async () => {
@@ -106,12 +113,14 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
   }, [refreshList, view]);
 
   // Tells apart the tabs and windows of different users.
-  const openId = view.kind === 'open' ? view.document.id : view.kind === 'empty' ? undefined : view.id;
+  const openId = view.kind === 'open' ? view.document.id : view.kind === 'library' ? undefined : view.id;
   const openTitle =
     view.kind === 'open'
       ? ([...(documents?.owned ?? []), ...(documents?.shared ?? [])].find((d) => d.id === openId)
           ?.title ?? view.document.title)
-      : undefined;
+      : view.kind === 'library' && place !== 'home'
+        ? PLACE_NAMES[place]
+        : undefined;
   useEffect(() => {
     document.title = [openTitle, user.displayName, 'Scribe'].filter(Boolean).join(' · ');
     return () => {
@@ -170,11 +179,22 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
     void refreshList();
   }
 
-  const createDocument = () =>
+  const goTo = (next: Place) =>
+    leaveDocument(() => {
+      latestOpen.current++; // ignores a document that is still loading
+      setPlace(next);
+      setView({ kind: 'library' });
+      setNotice(undefined);
+      setMenuOpen(false);
+      showInUrl();
+      void refreshList();
+    });
+
+  const createDocument = (template = BLANK) =>
     leaveDocument(
       () =>
         void runBlocking(async () => {
-          showNewDocument(await api.createDocument({}));
+          showNewDocument(await api.createDocument(template.document));
           focusNewTitle.current = true;
         }),
     );
@@ -205,9 +225,12 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
         users={users}
         documents={documents}
         listError={listError}
+        place={view.kind === 'library' ? place : undefined}
         openId={openId}
+        fileInput={fileInput}
         onOpen={(id) => leaveDocument(() => void openDocument(id))}
-        onNew={createDocument}
+        onGo={goTo}
+        onNew={() => createDocument()}
         onImport={importFile}
         onSwitchUser={switchUser}
         onRetryList={() => void refreshList()}
@@ -230,18 +253,19 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
             <Menu /> Documents
           </button>
           <span>{user.displayName}</span>
+          <button
+            className="button primary icon-only"
+            aria-label="New document"
+            onClick={() => createDocument()}
+          >
+            <Plus />
+          </button>
         </div>
 
         {sessionLost && (
-          <div className="banner error" role="alert">
-            <div>
-              <strong>{sessionLost}</strong>
-              <p>
-                Tabs in one browser share a single demo user. Nothing can be saved here until you
-                continue as {user.displayName}. Use a private window to work as two users at once.
-              </p>
-            </div>
-            <div className="banner-actions">
+          <Banner
+            tone="error"
+            actions={
               <button
                 className="button"
                 onClick={() =>
@@ -253,29 +277,38 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
               >
                 Continue as {user.displayName}
               </button>
-            </div>
-          </div>
+            }
+          >
+            <strong>{sessionLost}</strong>
+            <p>
+              Tabs in one browser share a single demo user. Nothing can be saved here until you
+              continue as {user.displayName}. Use a private window to work as two users at once.
+            </p>
+          </Banner>
         )}
         {notice && (
-          <div
-            className={`banner ${notice.tone}`}
-            role={notice.tone === 'error' ? 'alert' : 'status'}
+          <Banner
+            tone={notice.tone}
+            actions={
+              <button className="button" onClick={() => setNotice(undefined)}>
+                Dismiss
+              </button>
+            }
           >
             <p>{notice.text}</p>
-            <button className="button" onClick={() => setNotice(undefined)}>
-              Dismiss
-            </button>
-          </div>
+          </Banner>
         )}
 
-        {view.kind === 'empty' && (
-          <div className="centered">
-            <h1>Hello, {user.displayName}</h1>
-            <p>Open a document from the list, or start a new one.</p>
-            <button className="button primary" onClick={createDocument}>
-              New document
-            </button>
-          </div>
+        {view.kind === 'library' && (
+          <Library
+            key={place} // starts each page with an empty search
+            place={place}
+            user={user}
+            documents={documents}
+            onOpen={(id) => void openDocument(id)}
+            onCreate={createDocument}
+            onImport={() => fileInput.current!.click()}
+          />
         )}
         {view.kind === 'loading' && (
           <p className="centered" role="status">
@@ -291,6 +324,9 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
                 Try again
               </button>
             )}
+            <button className="button" onClick={() => goTo(place)}>
+              Back to {PLACE_NAMES[place]}
+            </button>
           </div>
         )}
         {view.kind === 'open' && (
@@ -300,6 +336,8 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
             ref={editorRef}
             document={view.document}
             users={users}
+            backTo={PLACE_NAMES[place]}
+            onBack={() => goTo(place)}
             onSaved={() => void refreshList()}
             onLoadLatest={() => void openDocument(view.document.id)}
             onSaveCopy={(title, content) =>

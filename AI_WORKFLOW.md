@@ -353,3 +353,91 @@ Not verified: Firefox, Safari, real phones and screen readers.
   thing on a narrow screen and was rerun; the application was not at fault.
 - No production documents were deleted or changed. One was added: "Role verification test".
 - The candidate ended feature development at this point to prepare the demo and submission.
+
+## Design refinement (December 13, 2026)
+
+### Decisions by the candidate
+
+- Judged that the deployed interface looked like an academic project, and asked for one
+  timeboxed visual pass in the spirit of professional editors such as Notion and Craft.
+- Ruled out gradients, excessive cards, decoration, new dependencies, and any change to the
+  backend, permissions, saving or other business logic. Required a tag, a separate branch and a
+  review before any merge.
+
+### Proposed and implemented by Claude Code
+
+- Direction: a quiet desk with one sheet of paper. The document is the only white sheet, its
+  toolbar is attached to it, and the header with Save stays visible while the text scrolls.
+- A welcome workspace that lists recent documents with owner, access and date.
+- Sidebar icons that show whether a document is owned, shared for editing or view only, a clear
+  selection, and shorter demo notes with a compact warning.
+- One muted colour per person wherever they appear, and one message style for every banner.
+
+### Problems found and corrected
+
+- At tablet width the new welcome list hid document titles completely. Found by checking 800 px,
+  fixed, and covered by a new test at six widths.
+- Sharing controls wrapped unevenly on phones, and long titles were squeezed at tablet width.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 63 of 63 passed |
+| `npm run test:e2e` | 23 of 23 passed in Chromium: the 22 existing tests unedited, and 1 new |
+| Automated accessibility check (axe), 17 screens at 1280, 800 and 375 px | No violations |
+| Files changed | Interface, tests and documentation only; no server, shared, or dependency files |
+
+Not verified: Firefox, Safari, real phones and screen readers.
+
+## Workspace, templates, search and themes (December 13, 2026)
+
+### Decisions by the candidate
+
+- Reviewed the first design pass in Firefox: cleaner, but still sparse and short of a finished
+  product. Supplied a mockup as inspiration, not as a specification.
+- Asked for workspace navigation, search, templates, a richer document list and a refined
+  editor, then added light and dark themes with a saved choice.
+- Required reuse of the existing APIs, no placeholder features, no new dependencies, unchanged
+  permissions and saving, and a review before any merge.
+
+### Proposed and implemented by Claude Code
+
+- Home, My documents and Shared with me, with each page's documents listed under it in the
+  sidebar, and a back button in the document header that returns to the page you came from.
+- Meeting notes and Project brief templates. Their pictures are drawn from the real content.
+- Title search, access badges, relative dates, and explanations for empty pages.
+- A light and a dark value for every colour token, and a toggle at sign-in and in the sidebar.
+
+### Deliberately left out of the mockup
+
+- **"..." menus, a Templates page and tabs above the list:** they would have been empty or
+  repeated the navigation.
+- **`.md` and `.docx` import, checklists, links, text colour, highlight and strikethrough:** the
+  server accepts only `.txt` and a fixed set of formatting, and the backend was not to change.
+- **Pictures of collaborators in the document header:** editors and viewers are not allowed to
+  list who has access, so only owners would have seen them.
+
+### Trade-offs
+
+- Search covers titles, not document text.
+- Workspace pages have no address of their own, so refreshing one returns to Home. Documents
+  keep theirs.
+
+### Problems found and corrected
+
+- The larger title hid its last line on phones. An existing test caught it.
+- The document list was cramped just above its tablet layout. Caught by the width test.
+- A hovered green button in the dark theme had a contrast of 4.24:1, below the required 4.5:1.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 69 of 69 passed, 6 of them new |
+| `npm run test:e2e` | 30 of 30 passed in Chromium, 7 of them new |
+| Existing browser tests | Behaviour checks unchanged. One label was renamed ("Owned by me" is now "My documents"), and the welcome list test expects "Viewer" instead of "View only" |
+| Automated accessibility check (axe), both themes, at 1280, 820 and 375 px | No violations in 56 checks |
+| Server, shared, saving, editor schema and dependency files | Unchanged |
+
+Not verified: Firefox for this version, Safari, real phones and screen readers.
