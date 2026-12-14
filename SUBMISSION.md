@@ -7,6 +7,8 @@ the Drive folder remain.
 | --- | --- |
 | Source code | Complete: Milestones 1 to 3, Viewer and Editor roles as the one optional feature, and a final design pass. The GitHub repository is private, so reviewers need `scribe-source.zip` in the Drive folder |
 | Live deployment URL | <https://scribe-vmtq.onrender.com> |
+| Reviewer instructions | [REVIEWER_GUIDE.md](REVIEWER_GUIDE.md) |
+| Documentation | `README.md`, `ARCHITECTURE.md`, `AI_WORKFLOW.md`, `DEPLOYMENT.md` |
 | Walkthrough video (3 to 5 minutes) | Not recorded |
 | Public Google Drive folder | Not created |
 
@@ -50,5 +52,5 @@ the Drive folder remain.
 ## Reviewer instructions
 
 Open <https://scribe-vmtq.onrender.com> and choose a demo user; no password is needed. The first
-visit may take about a minute. "Try it" in [README.md](README.md) is a six-step tour that
-covers sharing, roles, access control and conflicts.
+visit may take about a minute. [REVIEWER_GUIDE.md](REVIEWER_GUIDE.md) has a five-minute tour and
+points to the relevant code.
