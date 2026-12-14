@@ -20,7 +20,8 @@ beforeEach(async () => {
 });
 afterAll(() => db.end());
 
-const shareWithBob = () => alice.post(`${url}/shares`).send({ username: 'bob' }).expect(200);
+const shareWithBob = () =>
+  alice.post(`${url}/shares`).send({ username: 'bob', role: 'editor' }).expect(200);
 const titles = (documents: { title: string }[]) => documents.map((d) => d.title);
 
 describe('creating and saving', () => {
@@ -109,7 +110,7 @@ describe('access control', () => {
     expect((await alice.get(url)).body.content).toEqual(document.content);
   });
 
-  it('lets a shared user read and edit, listed separately from owned documents', async () => {
+  it('lets an editor read and edit, listed separately from owned documents', async () => {
     await shareWithBob();
     const opened = await bob.get(url).expect(200);
     expect(opened.body).toMatchObject({ role: 'editor', owner: { username: 'alice' } });
@@ -122,7 +123,7 @@ describe('access control', () => {
     expect(titles(list.body.shared)).toEqual(['Plan', 'Welcome to Scribe']);
   });
 
-  it('does not let a shared user rename or manage sharing', async () => {
+  it('does not let an editor rename or manage sharing', async () => {
     await shareWithBob();
     const responses = await Promise.all([
       bob.patch(url).send({ version: 1, title: 'Mine now', content: doc('x') }),
@@ -152,8 +153,9 @@ describe('sharing', () => {
   it('is idempotent and returns the current list', async () => {
     await shareWithBob();
     const again = await alice.post(`${url}/shares`).send({ username: ' BOB ' }).expect(200);
-    expect(again.body.sharedWith).toEqual([bobUser]);
-    expect((await alice.get(`${url}/shares`)).body.sharedWith).toEqual([bobUser]);
+    const expected = [{ ...bobUser, role: 'editor' }];
+    expect(again.body.sharedWith).toEqual(expected);
+    expect((await alice.get(`${url}/shares`)).body.sharedWith).toEqual(expected);
   });
 
   it('rejects unknown users and sharing with yourself', async () => {

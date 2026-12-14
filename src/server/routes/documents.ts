@@ -78,8 +78,8 @@ export function documentRoutes(db: Db): Router {
   });
 
   router.post('/:id/shares', async (req, res) => {
-    const { username } = shareBody.parse(req.body);
-    res.json({ sharedWith: await shareDocument(db, currentUser(req).id, req.params.id, username) });
+    const input = shareBody.parse(req.body);
+    res.json({ sharedWith: await shareDocument(db, currentUser(req).id, req.params.id, input) });
   });
 
   router.delete('/:id/shares/:userId', async (req, res) => {

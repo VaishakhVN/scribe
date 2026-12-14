@@ -6,7 +6,14 @@ export interface User {
   displayName: string;
 }
 
-export type DocumentRole = 'owner' | 'editor';
+/** What an owner can grant. Viewers can only read; editors can also change the content. */
+export const SHARE_ROLES = ['viewer', 'editor'] as const;
+export type ShareRole = (typeof SHARE_ROLES)[number];
+export type DocumentRole = 'owner' | ShareRole;
+
+export interface Collaborator extends User {
+  role: ShareRole;
+}
 
 export interface DocumentSummary {
   id: string;
