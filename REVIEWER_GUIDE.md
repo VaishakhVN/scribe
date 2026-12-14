@@ -9,6 +9,21 @@
 The live site is a shared sandbox: every visitor can act as any demo user and change these
 documents. Please do not enter private information.
 
+## Sample documents
+
+Five documents on the live site show every combination of access. The company in them is
+fictional. Other visitors may have changed them since.
+
+| Document | Alice | Bob | Charlie |
+| --- | --- | --- | --- |
+| Spring launch plan | Owner | Editor | Viewer |
+| Customer interview findings | Viewer | Owner | Editor |
+| Weekly team meeting | Editor | Viewer | Owner |
+| Launch announcement draft | Owner | No access | No access |
+| Welcome to Scribe | Owner | Editor | No access |
+
+A local installation starts with "Welcome to Scribe" only.
+
 ## Five-minute tour
 
 1. **Create.** As **Alice**, choose **Meeting notes** on Home. Rename it, format some text and

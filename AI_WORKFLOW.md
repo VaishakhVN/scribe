@@ -450,3 +450,10 @@ Not verified: Safari, real phones and screen readers.
 The candidate approved the final design and asked for it to be merged and deployed, with no
 further feature development. Claude Code merged it unchanged, compared every live document before
 and after, and tested the live site. `DEPLOYMENT.md` has the results.
+
+### Demonstration content
+
+The candidate asked for realistic sample documents and approved the four that Claude Code wrote.
+Claude Code created them on the live site and checked all twelve combinations of person and
+document: owners, Editors and Viewers had the expected role, Viewers could not save, and people
+without access were refused. The company and plans in them are fictional.
