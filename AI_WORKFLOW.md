@@ -457,3 +457,6 @@ The candidate asked for realistic sample documents and approved the four that Cl
 Claude Code created them on the live site and checked all twelve combinations of person and
 document: owners, Editors and Viewers had the expected role, Viewers could not save, and people
 without access were refused. The company and plans in them are fictional.
+
+The candidate removed the leftover test documents, then recorded and uploaded the walkthrough video.
+Claude Code assembled the submission folder.

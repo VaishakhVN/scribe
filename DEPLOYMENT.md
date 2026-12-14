@@ -170,6 +170,9 @@ itself; the result above is from the corrected request. A successful `.txt` impo
 repeated on the live site for this release. The run created one document, "Final release
 check", owned by Alice and shared with nobody.
 
+The candidate later removed the test documents from all three runs with the steps in section 4.
+Claude Code confirmed that their addresses no longer open and that the other documents are intact.
+
 ## 4. Remove specific test documents
 
 The application has no delete, so the operator does this in Neon's **SQL Editor**, with the

@@ -4,7 +4,8 @@
 
 - **Live application:** <https://scribe-vmtq.onrender.com>. Choose a demo user; no password is
   needed. The first visit can take about a minute while the free server starts.
-- **Video and source:** see the links in [SUBMISSION.md](SUBMISSION.md).
+- **Walkthrough video:** <https://youtu.be/y_wWyKpj2wQ>
+- **Source code:** `scribe-source.zip` in the submission folder.
 
 The live site is a shared sandbox: every visitor can act as any demo user and change these
 documents. Please do not enter private information.

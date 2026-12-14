@@ -1,7 +1,6 @@
 # Submission
 
-The application is complete, deployed and verified, and development has ended. The video and
-the Drive folder remain.
+The application is complete, deployed and verified, and development has ended.
 
 | Item | Status |
 | --- | --- |
@@ -9,8 +8,8 @@ the Drive folder remain.
 | Live deployment URL | <https://scribe-vmtq.onrender.com> |
 | Reviewer instructions | [REVIEWER_GUIDE.md](REVIEWER_GUIDE.md) |
 | Documentation | `README.md`, `ARCHITECTURE.md`, `AI_WORKFLOW.md`, `DEPLOYMENT.md` |
-| Walkthrough video (3 to 5 minutes) | Not recorded |
-| Public Google Drive folder | Not created |
+| Walkthrough video | <https://youtu.be/y_wWyKpj2wQ> (about 6 minutes) |
+| Google Drive folder | Holds this document, the source ZIP, the documentation, the screenshots and the video link. Its address is given in the assessment portal |
 
 ## Requirements
 
