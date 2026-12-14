@@ -203,5 +203,7 @@ source code, not a test of the running application.
 | Connection string as Neon issues it (`sslmode=require`) | Works with full certificate checks, and logs a driver warning |
 | Same string with `sslmode=verify-full` | Works, no warning |
 | Untrusted certificate, or a connection without TLS | Refused at startup with a clear message |
+| `render.yaml` against Render's published schema | Valid: one web service, Free plan |
+| `render.yaml` commands on Linux with Node 24.22.3 | Built and started; a document and a session survived a restart |
 
 Not verified: a real Neon database, and anything on Render.
