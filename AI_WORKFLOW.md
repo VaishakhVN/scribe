@@ -353,3 +353,39 @@ Not verified: Firefox, Safari, real phones and screen readers.
   thing on a narrow screen and was rerun; the application was not at fault.
 - No production documents were deleted or changed. One was added: "Role verification test".
 - The candidate ended feature development at this point to prepare the demo and submission.
+
+## Design refinement (December 13, 2026)
+
+### Decisions by the candidate
+
+- Judged that the deployed interface looked like an academic project, and asked for one
+  timeboxed visual pass in the spirit of professional editors such as Notion and Craft.
+- Ruled out gradients, excessive cards, decoration, new dependencies, and any change to the
+  backend, permissions, saving or other business logic. Required a tag, a separate branch and a
+  review before any merge.
+
+### Proposed and implemented by Claude Code
+
+- Direction: a quiet desk with one sheet of paper. The document is the only white sheet, its
+  toolbar is attached to it, and the header with Save stays visible while the text scrolls.
+- A welcome workspace that lists recent documents with owner, access and date.
+- Sidebar icons that show whether a document is owned, shared for editing or view only, a clear
+  selection, and shorter demo notes with a compact warning.
+- One muted colour per person wherever they appear, and one message style for every banner.
+
+### Problems found and corrected
+
+- At tablet width the new welcome list hid document titles completely. Found by checking 800 px,
+  fixed, and covered by a new test at six widths.
+- Sharing controls wrapped unevenly on phones, and long titles were squeezed at tablet width.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 63 of 63 passed |
+| `npm run test:e2e` | 23 of 23 passed in Chromium: the 22 existing tests unedited, and 1 new |
+| Automated accessibility check (axe), 17 screens at 1280, 800 and 375 px | No violations |
+| Files changed | Interface, tests and documentation only; no server, shared, or dependency files |
+
+Not verified: Firefox, Safari, real phones and screen readers.

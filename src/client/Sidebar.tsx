@@ -1,8 +1,9 @@
 import { FilePlus2, Upload } from 'lucide-react';
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 import { IMPORT_MAX_LABEL } from '../shared/limits';
 import type { DocumentList, DocumentSummary, User } from '../shared/types';
 import { Brand } from './Brand';
+import { DocumentIcon, formatDate } from './documentDisplay';
 import { SandboxNotice } from './SandboxNotice';
 import { TwoUserTip } from './TwoUserTip';
 
@@ -12,6 +13,7 @@ interface Props {
   documents: DocumentList | undefined;
   listError: string | undefined;
   openId: string | undefined;
+  fileInput: RefObject<HTMLInputElement | null>;
   onOpen: (id: string) => void;
   onNew: () => void;
   onImport: (file: File) => void;
@@ -20,26 +22,25 @@ interface Props {
 }
 
 export function Sidebar(props: Props) {
-  const { user, users, documents, listError, openId, onOpen } = props;
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { user, users, documents, listError, openId, fileInput, onOpen } = props;
 
   return (
     <nav id="sidebar" className="sidebar" aria-label="Documents">
       <Brand />
       <div className="sidebar-actions">
-        <button className="button primary" onClick={props.onNew}>
+        <button className="button" onClick={props.onNew}>
           <FilePlus2 /> New document
         </button>
         <button
-          className="button"
+          className="button quiet"
           aria-describedby="import-help"
           onClick={() => fileInput.current!.click()}
         >
           <Upload /> Import file
         </button>
-        <p id="import-help" className="hint">
-          Plain text only (.txt), up to {IMPORT_MAX_LABEL}
-        </p>
+        <span id="import-help" className="hint">
+          .txt, up to {IMPORT_MAX_LABEL}
+        </span>
         <input
           ref={fileInput}
           type="file"
@@ -104,7 +105,7 @@ export function Sidebar(props: Props) {
           ))}
         </div>
         <p id="demo-user-help" className="hint">
-          Switching needs no password. It is not real authentication.
+          No passwords: demo sign-in only.
         </p>
         <TwoUserTip />
         <SandboxNotice />
@@ -121,13 +122,6 @@ interface SectionProps {
   onOpen: (id: string) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 function Section({ heading, empty, documents, openId, onOpen }: SectionProps) {
   return (
     <section aria-label={heading}>
@@ -141,14 +135,17 @@ function Section({ heading, empty, documents, openId, onOpen }: SectionProps) {
               aria-current={d.id === openId ? 'page' : undefined}
               onClick={() => onOpen(d.id)}
             >
-              <span className="name" title={d.title}>
-                {d.title}
+              <DocumentIcon role={d.role} />
+              <span className="document-link-text">
+                <span className="name" title={d.title}>
+                  {d.title}
+                </span>
+                <small>
+                  {d.role !== 'owner' && `${d.owner.displayName} · `}
+                  {d.role === 'viewer' && 'View only · '}
+                  {formatDate(d.updatedAt)}
+                </small>
               </span>
-              <small>
-                {d.role !== 'owner' && `From ${d.owner.displayName} · `}
-                {d.role === 'viewer' && 'View only · '}
-                {dateFormat.format(new Date(d.updatedAt))}
-              </small>
             </button>
           </li>
         ))}

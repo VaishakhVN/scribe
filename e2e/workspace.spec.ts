@@ -556,3 +556,22 @@ test('moves keyboard focus into the narrow-screen menu and back', async ({ brows
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
 });
+
+test('lists recent documents on the welcome screen at every width', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Recent');
+  await createSaved(alice, name, 'text');
+  await setAccess(alice, 'Give access to Bob', 'Viewer');
+
+  const bob = await openAs(browser, 'Bob');
+  const entry = bob.getByRole('region', { name: 'Recent documents' }).getByRole('button', { name });
+  await expect(entry).toContainText('Alice');
+  await expect(entry).toContainText('View only');
+  for (const width of [1280, 1001, 1000, 800, 761, 375]) {
+    await bob.setViewportSize({ width, height: 740 });
+    const box = await entry.getByText(name).boundingBox();
+    expect(box!.width, `title width at ${width}px`).toBeGreaterThan(150);
+  }
+  await entry.click();
+  await expect(bob.getByRole('region', { name: 'Document content' })).toHaveText('text');
+});

@@ -1,8 +1,9 @@
 import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Eye, Share2 } from 'lucide-react';
+import { Check, Circle, CircleAlert, Eye, FileText, LoaderCircle, Share2 } from 'lucide-react';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { DocumentDetail, RichTextNode, User } from '../shared/types';
+import { Banner } from './Banner';
 import { schemaExtensions } from './editorExtensions';
 import { ShareDialog } from './ShareDialog';
 import { TitleField } from './TitleField';
@@ -81,6 +82,7 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
   return (
     <article className="document">
       <header className="document-header">
+        <FileText className="document-icon" aria-hidden="true" />
         <div className="document-title">
           {isOwner ? (
             <TitleField
@@ -135,8 +137,10 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
         />
       )}
 
-      {canEdit && <Toolbar editor={editor} />}
-      <EditorContent editor={editor} className="page-area" />
+      <div className="desk">
+        {canEdit && <Toolbar editor={editor} />}
+        <EditorContent editor={editor} className="sheet" />
+      </div>
 
       {sharing && (
         <ShareDialog
@@ -151,15 +155,16 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
 }
 
 function SaveStatus(props: { dirty: boolean; saving: boolean; failed: boolean }) {
-  const [tone, label] = props.saving
-    ? ['saving', 'Saving…']
+  const [tone, label, Icon] = props.saving
+    ? (['saving', 'Saving…', LoaderCircle] as const)
     : props.dirty && props.failed
-      ? ['failed', 'Not saved']
+      ? (['failed', 'Not saved', CircleAlert] as const)
       : props.dirty
-        ? ['unsaved', 'Unsaved changes']
-        : ['saved', 'All changes saved'];
+        ? (['unsaved', 'Unsaved changes', Circle] as const)
+        : (['saved', 'All changes saved', Check] as const);
   return (
     <span role="status" className={`save-status ${tone}`}>
+      <Icon aria-hidden="true" />
       {label}
     </span>
   );
@@ -189,23 +194,25 @@ function SaveProblemBanner({ problem, onLoadLatest, onSaveCopy }: SaveProblemBan
   }[problem.kind];
 
   return (
-    <div className="banner error" role="alert">
-      <div>
-        <strong>{text.heading}</strong>
-        <p>{text.body}</p>
-      </div>
-      {problem.kind !== 'error' && (
-        <div className="banner-actions">
-          <button className="button" onClick={onSaveCopy}>
-            Save my edits as a copy
-          </button>
-          {problem.kind !== 'no-access' && (
-            <button className="button danger" onClick={onLoadLatest}>
-              Discard my edits and load latest
+    <Banner
+      tone="error"
+      actions={
+        problem.kind !== 'error' && (
+          <>
+            <button className="button" onClick={onSaveCopy}>
+              Save my edits as a copy
             </button>
-          )}
-        </div>
-      )}
-    </div>
+            {problem.kind !== 'no-access' && (
+              <button className="button danger" onClick={onLoadLatest}>
+                Discard my edits and load latest
+              </button>
+            )}
+          </>
+        )
+      }
+    >
+      <strong>{text.heading}</strong>
+      <p>{text.body}</p>
+    </Banner>
   );
 }

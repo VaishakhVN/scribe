@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { IMPORT_MAX_BYTES, IMPORT_MAX_LABEL, TITLE_MAX_LENGTH } from '../shared/limits';
 import type { DocumentDetail, DocumentList, User } from '../shared/types';
 import { api, errorMessage, hasCode } from './api';
+import { Banner } from './Banner';
 import { DocumentEditor, type EditorHandle } from './DocumentEditor';
+import { Home } from './Home';
 import { Sidebar } from './Sidebar';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 
@@ -45,6 +47,7 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const editorRef = useRef<EditorHandle>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const latestOpen = useRef(0);
 
   const refreshList = useCallback(async () => {
@@ -206,6 +209,7 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
         documents={documents}
         listError={listError}
         openId={openId}
+        fileInput={fileInput}
         onOpen={(id) => leaveDocument(() => void openDocument(id))}
         onNew={createDocument}
         onImport={importFile}
@@ -233,15 +237,9 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
         </div>
 
         {sessionLost && (
-          <div className="banner error" role="alert">
-            <div>
-              <strong>{sessionLost}</strong>
-              <p>
-                Tabs in one browser share a single demo user. Nothing can be saved here until you
-                continue as {user.displayName}. Use a private window to work as two users at once.
-              </p>
-            </div>
-            <div className="banner-actions">
+          <Banner
+            tone="error"
+            actions={
               <button
                 className="button"
                 onClick={() =>
@@ -253,29 +251,36 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
               >
                 Continue as {user.displayName}
               </button>
-            </div>
-          </div>
+            }
+          >
+            <strong>{sessionLost}</strong>
+            <p>
+              Tabs in one browser share a single demo user. Nothing can be saved here until you
+              continue as {user.displayName}. Use a private window to work as two users at once.
+            </p>
+          </Banner>
         )}
         {notice && (
-          <div
-            className={`banner ${notice.tone}`}
-            role={notice.tone === 'error' ? 'alert' : 'status'}
+          <Banner
+            tone={notice.tone}
+            actions={
+              <button className="button" onClick={() => setNotice(undefined)}>
+                Dismiss
+              </button>
+            }
           >
             <p>{notice.text}</p>
-            <button className="button" onClick={() => setNotice(undefined)}>
-              Dismiss
-            </button>
-          </div>
+          </Banner>
         )}
 
         {view.kind === 'empty' && (
-          <div className="centered">
-            <h1>Hello, {user.displayName}</h1>
-            <p>Open a document from the list, or start a new one.</p>
-            <button className="button primary" onClick={createDocument}>
-              New document
-            </button>
-          </div>
+          <Home
+            user={user}
+            documents={documents}
+            onOpen={(id) => void openDocument(id)}
+            onNew={createDocument}
+            onImport={() => fileInput.current!.click()}
+          />
         )}
         {view.kind === 'loading' && (
           <p className="centered" role="status">

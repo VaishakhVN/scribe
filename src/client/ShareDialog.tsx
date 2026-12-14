@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Collaborator, DocumentDetail, ShareRole, User } from '../shared/types';
 import { api, errorMessage } from './api';
+import { Avatar } from './Avatar';
 import { Modal } from './Modal';
 
 interface Props {
@@ -72,6 +73,13 @@ export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Pro
       {!sharedWith && !error && <p role="status">Loading people…</p>}
       {sharedWith && (
         <ul className="people">
+          <li>
+            <Avatar user={document.owner} />
+            <span className="person">
+              <strong>{document.owner.displayName} (you)</strong>
+              <small>Owner</small>
+            </span>
+          </li>
           {users
             .filter((user) => user.id !== document.owner.id)
             .map((user) => {
@@ -79,7 +87,8 @@ export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Pro
               const choice = role ?? choices[user.id] ?? 'viewer';
               return (
                 <li key={user.id}>
-                  <span>
+                  <Avatar user={user} />
+                  <span className="person">
                     <strong>{user.displayName}</strong>
                     <small>{role ? (role === 'editor' ? 'Can edit' : 'Can view') : 'No access'}</small>
                   </span>

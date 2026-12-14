@@ -21,7 +21,7 @@ the Drive folder remain.
 | Owned and shared documents shown separately | Done | Browser test |
 | Persistence | Done | Browser tests reload the page |
 | Validation and error handling | Done | API and browser tests |
-| Automated tests | Done | 63 API and contract tests, 22 browser tests |
+| Automated tests | Done | 63 API and contract tests, 23 browser tests |
 | Optional: role-based sharing (Viewer and Editor) | Done | `tests/roles.test.ts`, browser tests, live results in `DEPLOYMENT.md` |
 | Public deployment | Done | Results in `DEPLOYMENT.md` |
 | Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md` |
@@ -33,7 +33,7 @@ the Drive folder remain.
 | [Editor](docs/screenshots/editor.png) | [Sharing](docs/screenshots/share.png) |
 | [Document shared with Bob](docs/screenshots/shared-with-me.png) | [Version conflict](docs/screenshots/conflict.png) |
 | [Charlie denied access](docs/screenshots/no-access.png) | [Sign-in](docs/screenshots/sign-in.png) |
-| [What a viewer sees](docs/screenshots/viewer.png) | |
+| [What a viewer sees](docs/screenshots/viewer.png) | [Welcome workspace](docs/screenshots/welcome.png) |
 | [Narrow screen](docs/screenshots/mobile-editor.png) | [Narrow screen, document list](docs/screenshots/mobile-menu.png) |
 
 ## Known limitations
