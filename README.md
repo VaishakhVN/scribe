@@ -15,7 +15,9 @@ information. After 15 idle minutes the first visit takes about a minute.
 - Import a plain-text `.txt` file (UTF-8 or UTF-16, up to 200 KB) as a new document.
 - Share a document with another demo user as a **Viewer** (read only) or **Editor**, change the
   role later, and remove access again.
-- Show owned and shared documents in separate lists.
+- Start from a blank page, a Meeting notes or Project brief template, or an imported file.
+- Browse Home, My documents and Shared with me, and search every document you can open by title.
+- Light and dark themes: follows the system until you choose one.
 - Warn before unsaved edits are lost, and never overwrite a newer version.
 
 ## Run locally

@@ -11,6 +11,7 @@ import {
 import { Avatar } from './Avatar';
 import { Brand } from './Brand';
 import { SandboxNotice } from './SandboxNotice';
+import { ThemeToggle } from './theme';
 import { TwoUserTip } from './TwoUserTip';
 import { Workspace } from './Workspace';
 
@@ -75,7 +76,10 @@ export function App() {
   if (!user) {
     return (
       <main className="sign-in">
-        <Brand />
+        <div className="brand-row">
+          <Brand />
+          <ThemeToggle />
+        </div>
         <h1>Choose a demo user</h1>
         <p>
           Each has their own documents, so you can try sharing between them. There are no passwords:

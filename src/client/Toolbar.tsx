@@ -29,6 +29,13 @@ export function Toolbar({ editor }: { editor: Editor }) {
 
   return (
     <div className="toolbar" role="group" aria-label="Formatting">
+      <ToolButton label="Undo" keys="Ctrl+Z" disabled={!state.canUndo} onClick={() => run().undo().run()}>
+        <Undo2 />
+      </ToolButton>
+      <ToolButton label="Redo" keys="Ctrl+Y" disabled={!state.canRedo} onClick={() => run().redo().run()}>
+        <Redo2 />
+      </ToolButton>
+      <span className="divider" />
       <select
         aria-label="Text style"
         value={state.heading}
@@ -75,13 +82,6 @@ export function Toolbar({ editor }: { editor: Editor }) {
         onClick={() => run().toggleOrderedList().run()}
       >
         <ListOrdered />
-      </ToolButton>
-      <span className="divider" />
-      <ToolButton label="Undo" keys="Ctrl+Z" disabled={!state.canUndo} onClick={() => run().undo().run()}>
-        <Undo2 />
-      </ToolButton>
-      <ToolButton label="Redo" keys="Ctrl+Y" disabled={!state.canRedo} onClick={() => run().redo().run()}>
-        <Redo2 />
       </ToolButton>
     </div>
   );

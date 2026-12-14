@@ -1,6 +1,6 @@
 import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Check, Circle, CircleAlert, Eye, FileText, LoaderCircle, Share2 } from 'lucide-react';
+import { ArrowLeft, Check, Circle, CircleAlert, Eye, LoaderCircle, Share2 } from 'lucide-react';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { DocumentDetail, RichTextNode, User } from '../shared/types';
 import { Banner } from './Banner';
@@ -23,13 +23,25 @@ interface Props {
   ref: Ref<EditorHandle>;
   document: DocumentDetail;
   users: User[];
+  /** The workspace page that the back button returns to. */
+  backTo: string;
+  onBack: () => void;
   onSaved: () => void;
   onLoadLatest: () => void;
   onSaveCopy: (title: string, content: RichTextNode) => void;
 }
 
 /** Shows one document, editable unless the user is a viewer. The parent remounts it (via `key`) for each document it opens. */
-export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, onSaveCopy }: Props) {
+export function DocumentEditor({
+  ref,
+  document,
+  users,
+  backTo,
+  onBack,
+  onSaved,
+  onLoadLatest,
+  onSaveCopy,
+}: Props) {
   const [sharing, setSharing] = useState(false);
   const titleInput = useRef<HTMLTextAreaElement>(null);
   const isOwner = document.role === 'owner';
@@ -82,7 +94,14 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
   return (
     <article className="document">
       <header className="document-header">
-        <FileText className="document-icon" aria-hidden="true" />
+        <button
+          className="icon-button"
+          aria-label={`Back to ${backTo}`}
+          title={`Back to ${backTo}`}
+          onClick={onBack}
+        >
+          <ArrowLeft />
+        </button>
         <div className="document-title">
           {isOwner ? (
             <TitleField
