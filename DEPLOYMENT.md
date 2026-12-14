@@ -112,4 +112,5 @@ The run left two documents in Alice's list, "Deployment check" and "Imported exa
 because the application has no delete.
 
 Not verified: waking up after a long idle period, Render's **Restart service** button,
-Render's billing page, and any browser other than Chromium.
+and Render's billing page. The candidate separately tested part of the live site in Firefox;
+`AI_WORKFLOW.md` lists exactly what was reported.

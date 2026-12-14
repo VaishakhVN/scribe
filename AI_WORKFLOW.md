@@ -15,7 +15,8 @@ Claude Code writes this log. It did not see the ChatGPT conversations, so ChatGP
 recorded as the candidate reported it. Because ChatGPT helped write the prompts, a
 requirement or decision that appears in a prompt is not necessarily the candidate's own
 idea. "Approved" below means the candidate accepted it, not that they originated it or
-verified it personally. No check recorded here so far was performed by the candidate.
+verified it personally. Checks performed by the candidate are listed only under "Personal
+Firefox test"; all others were run by Claude Code.
 
 ## Milestone 1 (December 13, 2026)
 
@@ -229,4 +230,21 @@ Not verified: a real Neon database, and anything on Render.
   messages for three 403 responses that it had provoked on purpose. Every step testing the
   application had passed by then, and it was not repeated, to avoid duplicate documents.
 
-Not verified: the candidate's personal Firefox test has not been reported as done.
+### Personal Firefox test
+
+The candidate tested the deployed application in Firefox and reported confirming:
+
+- sign-in
+- document creation
+- rich-text formatting
+- saved status
+- sharing controls
+- `.txt` import
+- the distinction between owned and shared documents
+
+The candidate also noticed that normal tabs share one session, and approved keeping that.
+
+Not reported, so not claimed as tested in Firefox: formatting after a refresh, editing as
+the shared user, refusal of uninvited users, revoking access, version conflicts, protection
+of unsaved edits, undo and redo, rejected import files and narrow screens. Claude Code
+tested these in Chromium.
