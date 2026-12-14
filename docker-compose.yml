@@ -1,0 +1,22 @@
+# Local development only. These credentials never leave your machine.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: draftspace
+      POSTGRES_PASSWORD: draftspace
+      POSTGRES_DB: draftspace
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - draftspace-data:/var/lib/postgresql/data
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # -h forces TCP: the image's temporary init server only listens on a socket,
+      # so this passes only once both databases exist.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U draftspace -d draftspace"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  draftspace-data:

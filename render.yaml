@@ -1,0 +1,18 @@
+# Render Blueprint. Not deployed yet; see README "Deployment".
+services:
+  - type: web
+    name: draftspace
+    runtime: node
+    plan: free
+    # NODE_ENV=production makes npm skip devDependencies, which the build needs.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Liveness only: polling the database would keep Neon's compute awake.
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false # Entered in the Render dashboard, never committed.
