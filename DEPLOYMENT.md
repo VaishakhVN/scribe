@@ -62,7 +62,8 @@ Free-plan behaviour to expect:
 - Render sleeps after 15 minutes without visitors, and the next visit takes about a minute.
   Open the site shortly before a review.
 - Neon sleeps after 5 minutes and wakes when the application connects.
-- Every push to `main` redeploys. Avoid pushing while reviewers are using the site.
+- Every push to `main` redeploys. Put `[skip render]` in the commit message for changes that
+  do not affect the application, and avoid other pushes while reviewers use the site.
 
 ## 3. Verify a deployment
 
@@ -105,6 +106,10 @@ Run by Claude Code against <https://scribe-vmtq.onrender.com> with HTTP requests
 | Unsaved changes when switching user | Asked first; nothing lost |
 | Revoking access | Bob refused immediately and after a refresh |
 | 375 px width | No horizontal overflow; document list opens |
+| Persistence across a redeploy, which replaces the running server | Content identical, both users still signed in, Bob still refused, seeded share intact |
 
 The run left two documents in Alice's list, "Deployment check" and "Imported example",
 because the application has no delete.
+
+Not verified: waking up after a long idle period, Render's **Restart service** button,
+Render's billing page, and any browser other than Chromium.

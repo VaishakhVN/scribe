@@ -219,6 +219,7 @@ Not verified: a real Neon database, and anything on Render.
 ### Done by Claude Code
 
 - Tested the live site and recorded the results in `DEPLOYMENT.md`.
+- Confirmed that documents, sessions and revoked access survived a redeploy.
 - Used a short dedicated script instead of the full browser suite, which would have left
   about a dozen test documents in the public demo.
 
