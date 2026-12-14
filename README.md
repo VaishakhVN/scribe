@@ -1,9 +1,9 @@
-# Draftspace
+# Scribe
 
 A lightweight collaborative document editor: create rich-text documents, share
 them with other people, and never silently overwrite someone else's changes.
 
-![Draftspace editor](docs/screenshots/editor.png)
+![Scribe editor](docs/screenshots/editor.png)
 
 **Status: Milestones 1 to 3 of 6.** The application is complete and works locally.
 It is not deployed yet.
@@ -34,8 +34,12 @@ Tables and demo data are created when the server starts.
 
 Sign in as **Alice**, **Bob** or **Charlie**, and switch at the bottom of the sidebar.
 There is no password: this is a demonstration mechanism, not production
-authentication. "Welcome to Draftspace" is owned by Alice and shared with Bob; Charlie
+authentication. "Welcome to Scribe" is owned by Alice and shared with Bob; Charlie
 cannot see it.
+
+**A public deployment is a shared sandbox.** Anyone with the link can act as any demo user
+and read or change these documents, so do not enter private information. The app says so
+before sign-in and in the sidebar.
 
 Tabs in one browser share a single demo user. To work as two people side by side, open
 the second one in a private window.
@@ -64,6 +68,8 @@ the second one in a private window.
 
 Before the first `npm run test:e2e`, install its browser once with
 `npx playwright install chromium`.
+
+The repository, npm package and database keep the working name `draftspace`.
 
 ## Configuration
 

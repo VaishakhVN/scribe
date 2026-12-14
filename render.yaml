@@ -1,7 +1,7 @@
 # Render Blueprint. Not deployed yet; see README "Deployment".
 services:
   - type: web
-    name: draftspace
+    name: scribe # Becomes part of the public address.
     runtime: node
     plan: free
     # NODE_ENV=production makes npm skip devDependencies, which the build needs.

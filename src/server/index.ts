@@ -27,7 +27,7 @@ async function main() {
       console.error('Could not start the server:', err.message);
       process.exit(1);
     }
-    console.log(`Draftspace API listening on http://localhost:${config.port}`);
+    console.log(`Scribe API listening on http://localhost:${config.port}`);
   });
 
   const shutdown = () => {
@@ -40,6 +40,6 @@ async function main() {
 main().catch((err: unknown) => {
   // A refused connection is an AggregateError with an empty message.
   const reason = err instanceof Error ? err.message || (err as NodeJS.ErrnoException).code : err;
-  console.error('Draftspace failed to start:', reason);
+  console.error('Scribe failed to start:', reason);
   process.exit(1);
 });

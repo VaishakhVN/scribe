@@ -100,8 +100,8 @@ test('creates, formats, saves and reopens a document', async ({ browser }) => {
   await page.reload();
   await expectFormatting();
 
-  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' }).click();
-  await expect(title(page)).toHaveValue('Welcome to Draftspace');
+  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' }).click();
+  await expect(title(page)).toHaveValue('Welcome to Scribe');
   await section(page, 'Owned by me').getByRole('button', { name }).click();
   await expectFormatting();
 });
@@ -241,7 +241,7 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
   const page = await openAs(browser, 'Alice');
   const name = uniqueTitle('Unsaved');
   await createSaved(page, name, 'saved ');
-  const welcome = section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' });
+  const welcome = section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' });
   const dialog = unsavedDialog(page);
 
   // Switching documents: keep editing, then save and continue.
@@ -253,7 +253,7 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
   await expect(editor(page)).toContainText('kept');
   await welcome.click();
   await dialog.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(title(page)).toHaveValue('Welcome to Draftspace');
+  await expect(title(page)).toHaveValue('Welcome to Scribe');
   await section(page, 'Owned by me').getByRole('button', { name }).click();
   await expect(editor(page)).toContainText('kept');
 
@@ -326,12 +326,23 @@ test('does not save as another user after a second tab switches user', async ({ 
   await save(first);
 });
 
+test('warns that the demo is shared, before and after sign-in', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/');
+  await expect(page).toHaveTitle('Scribe');
+  const notice = page.getByText('Do not enter private information');
+  await expect(notice).toBeVisible();
+  await page.getByRole('button', { name: 'Alice', exact: true }).click();
+  await expect(page.getByText('Hello, Alice')).toBeVisible();
+  await expect(notice).toBeVisible();
+});
+
 test('works on a narrow screen', async ({ browser }) => {
   const page = await openAs(browser, 'Alice');
   await page.setViewportSize({ width: 375, height: 740 });
   await expect(page.getByRole('navigation')).toBeHidden();
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
-  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' }).click();
+  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Scribe' }).click();
   await expect(editor(page)).toBeVisible();
   await expect(page.getByRole('navigation')).toBeHidden();
   const overflow = await page.evaluate(

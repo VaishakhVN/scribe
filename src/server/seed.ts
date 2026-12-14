@@ -23,7 +23,7 @@ const item = (value: string): RichTextNode => ({
 const WELCOME_CONTENT: RichTextNode = {
   type: 'doc',
   content: [
-    { type: 'heading', attrs: { level: 1 }, content: [text('Welcome to Draftspace')] },
+    { type: 'heading', attrs: { level: 1 }, content: [text('Welcome to Scribe')] },
     paragraph(text('Alice owns this document and has shared it with '), bold('Bob'), text('.')),
     {
       type: 'bulletList',
@@ -48,7 +48,7 @@ export async function seedDemoData(client: PoolClient): Promise<void> {
   const inserted = await client.query(
     `INSERT INTO documents (id, owner_id, title, content) VALUES ($1, $2, $3, $4)
      ON CONFLICT (id) DO NOTHING`,
-    [WELCOME_DOC, ALICE, 'Welcome to Draftspace', JSON.stringify(WELCOME_CONTENT)],
+    [WELCOME_DOC, ALICE, 'Welcome to Scribe', JSON.stringify(WELCOME_CONTENT)],
   );
   // Share only on first creation, so a restart never restores revoked access.
   if (inserted.rowCount === 1) {

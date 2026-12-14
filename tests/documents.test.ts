@@ -119,7 +119,7 @@ describe('access control', () => {
     await createDoc(bob, 'Bob notes');
     const list = await bob.get('/api/documents').expect(200);
     expect(titles(list.body.owned)).toEqual(['Bob notes']);
-    expect(titles(list.body.shared)).toEqual(['Plan', 'Welcome to Draftspace']);
+    expect(titles(list.body.shared)).toEqual(['Plan', 'Welcome to Scribe']);
   });
 
   it('does not let a shared user rename or manage sharing', async () => {

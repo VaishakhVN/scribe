@@ -100,6 +100,18 @@ select {
 .brand svg {
   color: var(--accent);
 }
+.sandbox-notice {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #ead9ad;
+  border-radius: 6px;
+  background: #fdf7e6;
+  font-size: 0.88rem;
+  text-align: left;
+}
+.demo-user .sandbox-notice {
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+}
 .centered {
   display: flex;
   flex-direction: column;
@@ -485,6 +497,15 @@ select {
   }
   .divider {
     display: none;
+  }
+  /* Fits the whole toolbar on one row of a 375px screen. */
+  .toolbar select {
+    width: 6.2rem;
+    padding-inline: 0.15rem;
+    font-size: 0.87rem;
+  }
+  .tool {
+    width: 2.1rem;
   }
   .document-actions {
     width: 100%;

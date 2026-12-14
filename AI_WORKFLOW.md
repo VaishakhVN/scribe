@@ -1,5 +1,8 @@
 # AI workflow
 
+The product is called **Scribe**. It had the working name Draftspace during Milestones 1
+to 3, and the repository, package and database still use that name.
+
 Tool: Claude Code (Claude Opus 5.5). This log records what happened, including
 mistakes. Entries about AI work were written by the AI and should be reviewed by the
 candidate before submission.
@@ -130,3 +133,31 @@ a test using real editor output, and browser tests for nine named scenarios.
 | Fresh clone in a Linux `node:24` container, using the `render.yaml` build and start commands | Built, started, health and index returned 200 |
 
 Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
+
+## Pre-deployment changes (December 13, 2026)
+
+### Candidate decisions
+
+- Named the product **Scribe**, keeping internal identifiers where a change was unnecessary.
+- Approved the cross-tab identity protection, server-side text import, resolving conflicts
+  by saving a copy, and document-specific addresses.
+- Required the public demo to say that it is a shared sandbox and that users should not
+  enter private information.
+- Authorized a private GitHub repository and a push after a secret audit.
+- Chose to test the application personally in Firefox before any public deployment.
+
+### Done by the AI
+
+- Renamed the visible product, the seeded welcome document and the planned Render service,
+  whose name becomes part of the public address.
+- Added the sandbox notice before sign-in and permanently in the sidebar, with a browser test.
+- Fitted the toolbar on one row at 375 px. The first attempt cut "Heading 1" down to
+  "Heading"; inspecting the screenshot exposed it.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run build` (includes type checks) | Passed |
+| `npm test` | 50 of 50 passed |
+| `npm run test:e2e` | 10 of 10 passed in Chromium |

@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { IMPORT_MAX_LABEL } from '../shared/limits';
 import type { DocumentList, DocumentSummary, User } from '../shared/types';
 import { Brand } from './Brand';
+import { SandboxNotice } from './SandboxNotice';
 
 interface Props {
   user: User;
@@ -97,8 +98,9 @@ export function Sidebar(props: Props) {
           ))}
         </select>
         <p id="demo-user-help" className="hint">
-          Switching needs no password. This is for demonstration only, not real authentication.
+          Switching needs no password. It is not real authentication.
         </p>
+        <SandboxNotice />
       </div>
     </nav>
   );

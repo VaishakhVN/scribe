@@ -8,6 +8,7 @@ import {
   setSessionLostHandler,
 } from './api';
 import { Brand } from './Brand';
+import { SandboxNotice } from './SandboxNotice';
 import { Workspace } from './Workspace';
 
 /** Loads the demo users and the current session, then shows sign-in or the workspace. */
@@ -77,6 +78,7 @@ export function App() {
           Each one has their own documents, so you can try sharing between them. There are no
           passwords: this is for demonstration only, not real authentication.
         </p>
+        <SandboxNotice />
         {error && <p role="alert">{error}</p>}
         <div className="user-choices">
           {users.map((u) => (

@@ -22,7 +22,7 @@ export interface RichTextMark {
   type: 'bold' | 'italic' | 'underline';
 }
 
-/** Tiptap/ProseMirror JSON, restricted to the node types Draftspace supports. */
+/** Tiptap/ProseMirror JSON, restricted to the node types Scribe supports. */
 export interface RichTextNode {
   type: string;
   attrs?: Record<string, unknown>;
