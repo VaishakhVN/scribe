@@ -117,6 +117,32 @@ Not verified: waking up after a long idle period, Render's **Restart service** b
 and Render's billing page. The candidate separately tested part of the live site in Firefox;
 `AI_WORKFLOW.md` lists exactly what was reported.
 
+### After the upgrade to roles (December 13, 2026, commit `0495a60`)
+
+The candidate reported creating the Neon backup before the merge. Claude Code has no access to
+Neon and did not check it. Checks run by Claude Code in the same way as above:
+
+| Check | Result |
+| --- | --- |
+| Deployment | Succeeded; health up; same compiled files as the local build |
+| The five existing documents, compared before and after | Titles, content, versions, owners, dates and shares identical |
+| The three existing shares | All became editors |
+| Sessions from before the deployment | Still signed in |
+| New access | Viewer preselected; Bob could read, with no toolbar, Save or Share |
+| Viewer's direct API requests | 403 for saving, renaming, changing own role, revoking and listing access |
+| Viewer changed to Editor with the document open | Could edit after returning to the window, without reloading; save succeeded |
+| Editor's direct API requests | 403 for renaming and sharing |
+| Version conflict | Alice's older copy refused; her edits stayed on screen and Bob's save was intact |
+| Editor changed to Viewer with unsaved text | Text kept, save refused with an explanation, then read-only |
+| Revoking access | Reading and saving refused immediately (404) |
+| Charlie without an invitation | Refused |
+| Persistence after a refresh | Content intact |
+| Viewer at 375 px width | Read-only, no horizontal overflow |
+
+Returning to the window was simulated with a focus event. The run created one document, "Role
+verification test", owned by Alice with Bob as Editor and Charlie as Viewer. Rolling back was
+rehearsed locally but not on the live site.
+
 ## 4. Remove specific test documents
 
 The application has no delete, so the operator does this in Neon's **SQL Editor**, with the

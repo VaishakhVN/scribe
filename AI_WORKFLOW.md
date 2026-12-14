@@ -341,6 +341,15 @@ Run locally with the real `v1.0-checkpoint` build and a scratch database, not on
 | Seven protections removed one at a time (three locks, two viewer checks, the Viewer default, the unsaved-edit guard) | Each removal made at least one test fail |
 | Automated accessibility check (axe) on six screens | No violations |
 
-Not verified: anything on the live site or Neon, because this version is not deployed; Firefox,
-Safari, phones and screen readers. The candidate had not yet reviewed this version when this
-was written.
+Not verified: Firefox, Safari, real phones and screen readers.
+
+### Review and deployment
+
+- The candidate reported that the Neon backup was complete and that they had reviewed the local
+  functionality, then told Claude Code to merge, deploy and verify. They did not list individual
+  checks, so none are claimed here.
+- Claude Code merged the branch, watched the deployment and ran the live checks listed in
+  `DEPLOYMENT.md`. All passed. The last step of its own check script first waited for the wrong
+  thing on a narrow screen and was rerun; the application was not at fault.
+- No production documents were deleted or changed. One was added: "Role verification test".
+- The candidate ended feature development at this point to prepare the demo and submission.

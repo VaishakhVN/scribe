@@ -1,10 +1,11 @@
 # Submission
 
-Draft. The application is complete and deployed; the video and the Drive folder remain.
+The application is complete, deployed and verified, and development has ended. The video and
+the Drive folder remain.
 
 | Item | Status |
 | --- | --- |
-| Source code | Milestones 1 to 3 |
+| Source code | Complete: Milestones 1 to 3, plus Viewer and Editor roles as the one optional feature. The GitHub repository is private, so reviewers need the copy in the Drive folder |
 | Live deployment URL | <https://scribe-vmtq.onrender.com> |
 | Walkthrough video (3 to 5 minutes) | Not recorded |
 | Public Google Drive folder | Not created |
@@ -21,7 +22,7 @@ Draft. The application is complete and deployed; the video and the Drive folder 
 | Persistence | Done | Browser tests reload the page |
 | Validation and error handling | Done | API and browser tests |
 | Automated tests | Done | 63 API and contract tests, 22 browser tests |
-| Optional: role-based sharing (Viewer and Editor) | Built and tested on the `viewer-editor-roles` branch; not deployed | `tests/roles.test.ts`, browser tests |
+| Optional: role-based sharing (Viewer and Editor) | Done | `tests/roles.test.ts`, browser tests, live results in `DEPLOYMENT.md` |
 | Public deployment | Done | Results in `DEPLOYMENT.md` |
 | Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md` |
 
@@ -40,7 +41,10 @@ Draft. The application is complete and deployed; the video and the Drive folder 
 - Demo authentication: anyone can act as any demo user, so a public deployment is a
   shared sandbox where visitors see and change each other's documents.
 - No deletion, real-time editing, comments or version history.
-- Browser tests cover Chromium only.
+- An open document picks up a changed role when its window regains focus, not instantly. The
+  server applies the change at once.
+- Automated browser tests cover Chromium only. The candidate checked part of an earlier version
+  in Firefox; see `AI_WORKFLOW.md`.
 
 ## Reviewer instructions
 
