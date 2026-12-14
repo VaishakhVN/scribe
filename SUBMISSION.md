@@ -1,11 +1,11 @@
 # Submission
 
-Draft. The application is complete locally; deployment and the video remain.
+Draft. The application is complete and deployed; the video and the Drive folder remain.
 
 | Item | Status |
 | --- | --- |
 | Source code | Milestones 1 to 3 |
-| Live deployment URL | Not deployed |
+| Live deployment URL | <https://scribe-vmtq.onrender.com> |
 | Walkthrough video (3 to 5 minutes) | Not recorded |
 | Public Google Drive folder | Not created |
 
@@ -21,7 +21,7 @@ Draft. The application is complete locally; deployment and the video remain.
 | Persistence | Done | Browser tests reload the page |
 | Validation and error handling | Done | API and browser tests |
 | Automated tests | Done | 50 API and contract tests, 10 browser tests |
-| Public deployment | Not done | `DEPLOYMENT.md` and `render.yaml` are ready but untested on Render |
+| Public deployment | Done | Results in `DEPLOYMENT.md` |
 | Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md` |
 
 ## Screenshots
@@ -42,5 +42,6 @@ Draft. The application is complete locally; deployment and the video remain.
 
 ## Reviewer instructions
 
-The live URL will be added after deployment. "Try it" in [README.md](README.md) is a
-five-step tour that covers sharing, access control and conflicts.
+Open <https://scribe-vmtq.onrender.com> and choose a demo user; no password is needed. The first
+visit may take about a minute. "Try it" in [README.md](README.md) is a five-step tour that
+covers sharing, access control and conflicts.

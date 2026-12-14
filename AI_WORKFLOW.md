@@ -207,3 +207,25 @@ source code, not a test of the running application.
 | `render.yaml` commands on Linux with Node 24.22.3 | Built and started; a document and a session survived a restart |
 
 Not verified: a real Neon database, and anything on Render.
+
+## Public deployment (December 13, 2026)
+
+### Done by the candidate
+
+- Created the Neon and Render accounts and deployed the service. The first deployment failed
+  because `DATABASE_URL` had not been entered. The candidate found the cause, added the value
+  in Render and redeployed successfully. Claude Code never had the connection string.
+
+### Done by Claude Code
+
+- Tested the live site and recorded the results in `DEPLOYMENT.md`.
+- Used a short dedicated script instead of the full browser suite, which would have left
+  about a dozen test documents in the public demo.
+
+### Problems found
+
+- None in the application. The script's final check failed because it counted browser console
+  messages for three 403 responses that it had provoked on purpose. Every step testing the
+  application had passed by then, and it was not repeated, to avoid duplicate documents.
+
+Not verified: the candidate's personal Firefox test has not been reported as done.

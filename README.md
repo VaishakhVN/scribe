@@ -5,8 +5,8 @@ them with other people, and never silently overwrite someone else's changes.
 
 ![Scribe editor](docs/screenshots/editor.png)
 
-**Status: Milestones 1 to 3 of 6.** The application is complete and works locally.
-It is not deployed yet.
+**Live demo: <https://scribe-vmtq.onrender.com>.** It is a shared sandbox, so do not enter private
+information. After 15 idle minutes the first visit takes about a minute.
 
 ## What it does
 
@@ -102,9 +102,9 @@ Errors always have the shape `{ "error": { "code", "message", "details"? } }`.
 
 ## Deployment
 
-The application runs as one free Render web service with a free Neon database. It is not
-deployed yet. [DEPLOYMENT.md](DEPLOYMENT.md) has the steps, the cost notes and a checklist
-for verifying a deployment.
+The application runs at <https://scribe-vmtq.onrender.com> as one free Render web service with a
+free Neon database. [DEPLOYMENT.md](DEPLOYMENT.md) has the steps, the cost notes and the
+verification results.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and
 [AI_WORKFLOW.md](AI_WORKFLOW.md) for how AI was used.

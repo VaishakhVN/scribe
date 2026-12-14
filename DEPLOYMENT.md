@@ -1,5 +1,7 @@
 # Deployment
 
+Live at <https://scribe-vmtq.onrender.com> since December 13, 2026, on Render's Free plan in Ohio.
+
 One free Render web service and one free Neon PostgreSQL project. Never commit the database
 connection string or paste it into a chat, issue or screenshot; enter it only in Render.
 
@@ -25,7 +27,8 @@ There is no schema to run. The application creates its tables and demo data at s
 1. Sign in with GitHub and allow access to only the `draftspace` repository.
 2. Choose **New > Blueprint** and **Connect** next to `draftspace`.
 3. Enter any Blueprint name and select the `main` branch. Leave the path as `render.yaml`.
-4. Paste the connection string as `DATABASE_URL`, without quotes or spaces.
+4. Paste the connection string as `DATABASE_URL`, without quotes or spaces. The first
+   deployment of this project failed because this value was missing.
 5. Check that the list shows **one web service, `scribe`, on the Free plan** and nothing
    else. Then choose **Deploy Blueprint**.
 6. Wait for `Scribe API listening` in the logs and open the service's `onrender.com` address.
@@ -61,7 +64,7 @@ Free-plan behaviour to expect:
 - Neon sleeps after 5 minutes and wakes when the application connects.
 - Every push to `main` redeploys. Avoid pushing while reviewers are using the site.
 
-## 3. Verify the deployment
+## 3. Verify a deployment
 
 Use the public address, with Alice in a normal window and Bob in a private window.
 
@@ -81,3 +84,27 @@ Use the public address, with Alice in a normal window and Bob in a private windo
 - [ ] **Wake-up:** leave the site alone for 20 minutes, then open it. It loads after the
       delay with all documents intact.
 - [ ] Render shows the service as Free, and its billing page shows no charges.
+
+## Results on the live site (December 13, 2026)
+
+Run by Claude Code against <https://scribe-vmtq.onrender.com> with HTTP requests and an automated Chromium browser.
+
+| Check | Result |
+| --- | --- |
+| Health | Server and database up |
+| HTTPS | `http://` redirects to `https://`; session cookie is `HttpOnly`, `Secure`, `SameSite=Lax` |
+| Deployed files | Same compiled files as the local build |
+| Document routes without signing in | 401 on each of the four tried |
+| Shared-demo notice before sign-in | Shown |
+| Create, rename, all formatting, save | Passed; identical after refresh and reopening |
+| Import | `.txt` imported as plain text; wrong type, empty and oversized files refused |
+| Before sharing | Bob and Charlie refused |
+| Sharing | Bob read and edited, and Alice saw the edit; Bob had no rename or Share control |
+| Direct API requests bypassing the interface | Bob 403 for renaming and sharing; Charlie 404 for reading, writing, sharing and revoking |
+| Version conflict | Second save refused; Bob's text stayed on screen and Alice's version was intact |
+| Unsaved changes when switching user | Asked first; nothing lost |
+| Revoking access | Bob refused immediately and after a refresh |
+| 375 px width | No horizontal overflow; document list opens |
+
+The run left two documents in Alice's list, "Deployment check" and "Imported example",
+because the application has no delete.
