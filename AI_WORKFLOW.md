@@ -283,3 +283,4 @@ specific test documents.
 | `npm run test:e2e` | 14 of 14 passed in Chromium, including 4 new tests |
 | The 4 new tests against the previous interface | All failed, as they should |
 | Cleanup statement on the local test database | Removed only the chosen document and its share; the welcome document was kept although its id was included |
+| Live site after deployment, at 1280 and 375 px in Chromium | All three interface changes work; Bob has no title field and Charlie is refused. Nothing was saved: document writes were blocked in the test browser, and the long sidebar title was simulated there |
