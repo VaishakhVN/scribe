@@ -1,9 +1,11 @@
 import { ACTING_USER_HEADER } from '../shared/limits';
 import type {
   ApiErrorBody,
+  Collaborator,
   DocumentDetail,
   DocumentList,
   RichTextNode,
+  ShareRole,
   User,
 } from '../shared/types';
 
@@ -92,9 +94,14 @@ export const api = {
       body: file,
     }),
 
-  listShares: (id: string) => request<{ sharedWith: User[] }>('GET', `/documents/${id}/shares`),
-  share: (id: string, username: string) =>
-    request<{ sharedWith: User[] }>('POST', `/documents/${id}/shares`, withJson({ username })),
+  listShares: (id: string) => request<{ sharedWith: Collaborator[] }>('GET', `/documents/${id}/shares`),
+  /** Gives access, or changes the role of someone who already has it. */
+  share: (id: string, username: string, role: ShareRole) =>
+    request<{ sharedWith: Collaborator[] }>(
+      'POST',
+      `/documents/${id}/shares`,
+      withJson({ username, role }),
+    ),
   revokeShare: (id: string, userId: string) =>
-    request<{ sharedWith: User[] }>('DELETE', `/documents/${id}/shares/${userId}`),
+    request<{ sharedWith: Collaborator[] }>('DELETE', `/documents/${id}/shares/${userId}`),
 };

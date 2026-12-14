@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { DocumentDetail, User } from '../shared/types';
+import type { Collaborator, DocumentDetail, ShareRole, User } from '../shared/types';
 import { api, errorMessage } from './api';
 import { Modal } from './Modal';
 
@@ -11,7 +11,10 @@ interface Props {
 }
 
 export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Props) {
-  const [sharedWith, setSharedWith] = useState<User[]>();
+  const [sharedWith, setSharedWith] = useState<Collaborator[]>();
+  /** Roles picked for people who do not have access yet. */
+  const [choices, setChoices] = useState<Record<string, ShareRole>>({});
+  const [announcement, setAnnouncement] = useState('');
   const [busyUserId, setBusyUserId] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -26,14 +29,25 @@ export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Pro
     };
   }, [document.id]);
 
-  async function toggle(user: User, hasAccess: boolean) {
+  /** Sets someone's role, or removes their access when there is no role. */
+  async function changeAccess(user: User, role?: ShareRole) {
+    if (busyUserId) return;
     setBusyUserId(user.id);
     setError(undefined);
+    setAnnouncement('');
     try {
-      const res = hasAccess
-        ? await api.revokeShare(document.id, user.id)
-        : await api.share(document.id, user.username);
+      const res = role
+        ? await api.share(document.id, user.username, role)
+        : await api.revokeShare(document.id, user.id);
       setSharedWith(res.sharedWith);
+      setAnnouncement(
+        role === 'editor'
+          ? `${user.displayName} can now edit.`
+          : role === 'viewer'
+            ? `${user.displayName} can now view, but not edit.`
+            : `${user.displayName} no longer has access.`,
+      );
+      if (!role) setChoices((all) => ({ ...all, [user.id]: 'viewer' }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -44,8 +58,8 @@ export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Pro
   return (
     <Modal title={`Share “${document.title}”`} onClose={onClose}>
       <p>
-        People with access can read and edit the content. Only you can rename the document or change
-        who has access.
+        Viewers can only read. Editors can also change the content. Only you can rename the document
+        or change who has access.
       </p>
       {hasUnsavedChanges && (
         <p className="hint">You have unsaved changes. Other people see the last saved version.</p>
@@ -61,26 +75,43 @@ export function ShareDialog({ document, users, hasUnsavedChanges, onClose }: Pro
           {users
             .filter((user) => user.id !== document.owner.id)
             .map((user) => {
-              const hasAccess = sharedWith.some((u) => u.id === user.id);
+              const role = sharedWith.find((u) => u.id === user.id)?.role;
+              const choice = role ?? choices[user.id] ?? 'viewer';
               return (
                 <li key={user.id}>
                   <span>
                     <strong>{user.displayName}</strong>
-                    <small>{hasAccess ? 'Can edit' : 'No access'}</small>
+                    <small>{role ? (role === 'editor' ? 'Can edit' : 'Can view') : 'No access'}</small>
                   </span>
-                  <button
-                    className={hasAccess ? 'button danger' : 'button'}
-                    disabled={busyUserId !== undefined}
-                    aria-label={`${hasAccess ? 'Remove access for' : 'Give access to'} ${user.displayName}`}
-                    onClick={() => void toggle(user, hasAccess)}
+                  <select
+                    aria-label={`Role for ${user.displayName}`}
+                    value={choice}
+                    onChange={(event) => {
+                      const picked = event.target.value as ShareRole;
+                      if (role) void changeAccess(user, picked);
+                      else setChoices((all) => ({ ...all, [user.id]: picked }));
+                    }}
                   >
-                    {hasAccess ? 'Remove access' : 'Give access'}
+                    <option value="viewer">Viewer</option>
+                    <option value="editor">Editor</option>
+                  </select>
+                  <button
+                    className={role ? 'button danger' : 'button'}
+                    // Not `disabled`, which would drop keyboard focus out of the dialog.
+                    aria-disabled={busyUserId !== undefined}
+                    aria-label={`${role ? 'Remove access for' : 'Give access to'} ${user.displayName}`}
+                    onClick={() => void changeAccess(user, role ? undefined : choice)}
+                  >
+                    {role ? 'Remove access' : 'Give access'}
                   </button>
                 </li>
               );
             })}
         </ul>
       )}
+      <p className="hint share-status" role="status">
+        {announcement}
+      </p>
       <div className="modal-actions">
         <button className="button primary" onClick={onClose}>
           Done

@@ -6,6 +6,10 @@ const saveStatus = (page: Page) => page.locator('.save-status');
 const section = (page: Page, name: 'Owned by me' | 'Shared with me') =>
   page.getByRole('region', { name });
 const unsavedDialog = (page: Page) => page.getByRole('dialog', { name: 'Save your changes first?' });
+const demoUser = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Demo user' }).getByRole('button', { name });
+/** Playwright pages never lose focus, so coming back to a window has to be simulated. */
+const returnToWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 const uniqueTitle = (name: string) => `${name} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 /** Opens the app as a demo user in an isolated browser profile. Fails on any script error. */
@@ -18,7 +22,7 @@ async function openAs(browser: Browser, name: string, path = '/'): Promise<Page>
   });
   await page.goto(path);
   await page.getByRole('button', { name, exact: true }).click();
-  await expect(page.getByLabel('Demo user')).toHaveValue(name.toLowerCase());
+  await expect(demoUser(page, name)).toHaveAttribute('aria-pressed', 'true');
   return page;
 }
 
@@ -35,8 +39,19 @@ async function save(page: Page) {
   await expect(saveStatus(page)).toHaveText('All changes saved');
 }
 
-async function setAccess(page: Page, button: string) {
+/** Changes the role of someone who already has access. */
+async function changeRole(page: Page, name: string, role: 'Viewer' | 'Editor') {
   await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByLabel(`Role for ${name}`).selectOption(role);
+  await expect(page.getByText(`${name} can now ${role === 'Viewer' ? 'view' : 'edit'}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+}
+
+async function setAccess(page: Page, button: string, role = 'Editor') {
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  if (button.startsWith('Give')) {
+    await page.getByLabel(button.replace('Give access to', 'Role for')).selectOption(role);
+  }
   await page.getByRole('button', { name: button }).click();
   const opposite = button.startsWith('Give')
     ? button.replace('Give access to', 'Remove access for')
@@ -259,10 +274,9 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
 
   // Switching users: cancelling leaves the user unchanged, discarding switches.
   await title(page).fill(`${name} renamed`);
-  const user = page.getByLabel('Demo user');
-  await user.selectOption('Bob');
+  await demoUser(page, 'Bob').click();
   await dialog.getByRole('button', { name: 'Keep editing' }).click();
-  await expect(user).toHaveValue('alice');
+  await expect(demoUser(page, 'Alice')).toHaveAttribute('aria-pressed', 'true');
   await expect(title(page)).toHaveValue(`${name} renamed`);
 
   // Reloading: the browser asks first.
@@ -274,9 +288,9 @@ test('protects unsaved edits when leaving a document', async ({ browser }) => {
   await browserDialog.dismiss();
   await expect(title(page)).toHaveValue(`${name} renamed`);
 
-  await user.selectOption('Bob');
+  await demoUser(page, 'Bob').click();
   await dialog.getByRole('button', { name: 'Discard changes' }).click();
-  await expect(user).toHaveValue('bob');
+  await expect(demoUser(page, 'Bob')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Hello, Bob')).toBeVisible();
   await expect(page.getByRole('button', { name })).toHaveCount(0);
 });
@@ -316,7 +330,7 @@ test('does not save as another user after a second tab switches user', async ({ 
   await createSaved(first, uniqueTitle('Tabs'), 'text ');
   const second = await first.context().newPage();
   await second.goto('/');
-  await second.getByLabel('Demo user').selectOption('Bob');
+  await demoUser(second, 'Bob').click();
   await expect(second.getByText('Hello, Bob')).toBeVisible();
 
   await editor(first).pressSequentially('more ');
@@ -405,4 +419,140 @@ test('works on a narrow screen', async ({ browser }) => {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+});
+
+test('gives view-only access by default and shows viewers a read-only document', async ({
+  browser,
+}) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Read only');
+  await createSaved(alice, name, 'for reading');
+  await alice.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(alice.getByLabel('Role for Bob')).toHaveValue('viewer');
+  await alice.getByRole('button', { name: 'Give access to Bob' }).click();
+  await expect(alice.getByText('Bob can now view, but not edit.')).toBeVisible();
+  // The keyboard stays where it was, on the same person's button.
+  await expect(alice.getByRole('button', { name: 'Remove access for Bob' })).toBeFocused();
+
+  const bob = await openAs(browser, 'Bob', new URL(alice.url()).pathname);
+  const text = bob.getByRole('region', { name: 'Document content' });
+  await expect(text).toHaveText('for reading');
+  await expect(text).toHaveAttribute('contenteditable', 'false');
+  await expect(bob.locator('.document-actions')).toHaveText('View only');
+  await expect(bob.getByText('You can read this document but not change it.')).toBeVisible();
+  await expect(bob.getByRole('toolbar')).toHaveCount(0);
+  await expect(title(bob)).toHaveCount(0);
+  await expect(section(bob, 'Shared with me').getByRole('button', { name })).toContainText('View only');
+
+  const requests: string[] = [];
+  bob.on('request', (request) => requests.push(request.method()));
+  await text.click();
+  await bob.keyboard.type('typed');
+  await bob.keyboard.press('Control+b');
+  await bob.keyboard.press('Control+s');
+  await expect(text).toHaveText('for reading');
+  expect(requests).not.toContain('PATCH');
+});
+
+test('follows role changes while the document is open', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  await createSaved(alice, uniqueTitle('Changing roles'), 'first');
+  await setAccess(alice, 'Give access to Bob', 'Viewer');
+  const bob = await openAs(browser, 'Bob', new URL(alice.url()).pathname);
+  await expect(bob.getByRole('region', { name: 'Document content' })).toHaveText('first');
+
+  // Viewer to editor, also picking up text saved in the meantime.
+  await editor(alice).press('Control+End');
+  await alice.keyboard.type(' second');
+  await save(alice);
+  await changeRole(alice, 'Bob', 'Editor');
+  await returnToWindow(bob);
+  await expect(bob.getByText('You can now edit this document.')).toBeVisible();
+  await expect(editor(bob)).toHaveText('first second');
+  await editor(bob).press('Control+End');
+  await bob.keyboard.type(' third');
+  await save(bob);
+
+  // Editor to viewer with nothing unsaved.
+  await changeRole(alice, 'Bob', 'Viewer');
+  await returnToWindow(bob);
+  await expect(bob.getByText('You can now only view this document.')).toBeVisible();
+  await expect(bob.getByRole('region', { name: 'Document content' })).toHaveText('first second third');
+  await expect(bob.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+});
+
+test('keeps unsaved edits when an editor becomes a viewer', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Downgraded');
+  await createSaved(alice, name, 'original');
+  await setAccess(alice, 'Give access to Bob');
+  const path = new URL(alice.url()).pathname;
+  const bob = await openAs(browser, 'Bob', path);
+  await editor(bob).press('Control+End');
+  await bob.keyboard.type(' unsaved work');
+
+  await changeRole(alice, 'Bob', 'Viewer');
+  const refreshed = bob.waitForResponse((res) => res.url().endsWith('/api/documents'));
+  await returnToWindow(bob);
+  await refreshed;
+  await expect(editor(bob)).toHaveText('original unsaved work');
+
+  await bob.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(bob.getByRole('alert')).toContainText('Your access is now view only');
+  await expect(bob.getByText('You can edit the content.')).toHaveCount(0);
+  await expect(editor(bob)).toHaveText('original unsaved work');
+  await bob.getByRole('button', { name: 'Save my edits as a copy' }).click();
+  await expect(title(bob)).toHaveValue(`${name} (my copy)`);
+  await expect(editor(bob)).toHaveText('original unsaved work');
+
+  await bob.goto(path);
+  await expect(bob.getByRole('region', { name: 'Document content' })).toHaveText('original');
+});
+
+test('names each tab after its document and user', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await expect(page).toHaveTitle('Alice · Scribe');
+  const name = uniqueTitle('Tab');
+  await createSaved(page, name, 'text');
+  await expect(page).toHaveTitle(`${name} · Alice · Scribe`);
+  await demoUser(page, 'Bob').click();
+  await expect(page).toHaveTitle('Bob · Scribe');
+});
+
+test('starts a new document with its title selected', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await page.getByRole('button', { name: 'New document' }).first().click();
+  await expect(title(page)).toBeFocused();
+  await page.keyboard.type('Typed straight away');
+  await expect(title(page)).toHaveValue('Typed straight away');
+});
+
+test('switches user only when a user is chosen, not while moving the focus', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await demoUser(page, 'Alice').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await expect(demoUser(page, 'Bob')).toBeFocused();
+  await expect(demoUser(page, 'Alice')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Hello, Bob')).toBeVisible();
+});
+
+test('keeps the document list usable in a short window', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const list = await page.locator('.document-lists').boundingBox();
+  expect(list!.height).toBeGreaterThan(150);
+  await page.getByText('Do not enter private information').scrollIntoViewIfNeeded();
+  await expect(page.getByText('Do not enter private information')).toBeInViewport();
+});
+
+test('moves keyboard focus into the narrow-screen menu and back', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await page.setViewportSize({ width: 375, height: 740 });
+  const menu = page.getByRole('button', { name: 'Documents', exact: true });
+  await menu.press('Enter');
+  await expect(page.getByRole('navigation').getByRole('button').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
 });

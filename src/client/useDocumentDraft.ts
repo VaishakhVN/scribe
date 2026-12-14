@@ -3,8 +3,8 @@ import type { DocumentDetail, RichTextNode } from '../shared/types';
 import { api, errorMessage, hasCode } from './api';
 
 export interface SaveProblem {
-  /** `conflict` and `no-access` cannot be fixed by retrying. */
-  kind: 'conflict' | 'no-access' | 'error';
+  /** Only `error` can be fixed by retrying. */
+  kind: 'conflict' | 'read-only' | 'no-access' | 'error';
   message: string;
 }
 
@@ -66,7 +66,9 @@ export function useDocumentDraft(
         ? 'conflict'
         : hasCode(err, 'DOCUMENT_NOT_FOUND')
           ? 'no-access'
-          : 'error';
+          : hasCode(err, 'READ_ONLY')
+            ? 'read-only'
+            : 'error';
       setProblem({ kind, message: errorMessage(err) });
       return false;
     } finally {

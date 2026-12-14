@@ -74,8 +74,10 @@ Use the public address, with Alice in a normal window and Bob in a private windo
 - [ ] **Formatting:** as Alice, create "Deploy check" with a heading, bold, italic,
       underline and both list types. Save and refresh; everything is still there.
 - [ ] **Import:** a `.txt` file opens as a new document.
-- [ ] **Sharing:** give Bob access. Bob finds it under "Shared with me", edits and saves.
+- [ ] **Sharing:** give Bob access as Editor. Bob finds it under "Shared with me", edits and saves.
       Alice refreshes and sees the edit. Bob has no rename or Share control.
+- [ ] **Roles:** change Bob to Viewer. When Bob returns to the window it shows "View only",
+      with no toolbar or Save button. Change Bob back to Editor for the next check.
 - [ ] **Access:** open the document's address as Charlie; it is refused.
 - [ ] **Conflict:** edit as both, save Alice, then Bob. Bob gets the conflict message and his
       text stays.
@@ -146,3 +148,44 @@ RETURNING id, title;
   them; users, sessions and other documents are not affected.
 - Anyone editing a deleted document sees that they no longer have access, and can save their
   text as a copy.
+
+## 5. Upgrade to viewer and editor roles
+
+The first start of this version adds a `role` column to `document_shares`. Existing shares
+become editors, as they were before. Documents, users and sessions are not touched.
+
+1. **Back up first.** In Neon, create a branch of the production branch, for example
+   `before-viewer-role`. Do not merge or deploy before it exists.
+2. Merge to `main`. Render builds and starts the new version; the column is added at startup.
+3. Check `/api/health`, then the **Sharing** and **Roles** items in section 3.
+
+## 6. Roll back
+
+**Risk: the previous version (`v1.0-checkpoint`) ignores roles, so every viewer could edit.**
+The steps below remove viewers' access first. Prefer fixing the problem in a new version when
+there is time.
+
+1. In Neon's **SQL Editor**, list the viewers, so that they can be invited again later:
+
+   ```sql
+   SELECT d.id, d.title, u.username
+   FROM document_shares s
+   JOIN documents d ON d.id = s.document_id
+   JOIN users u ON u.id = s.user_id
+   WHERE s.role = 'viewer';
+   ```
+
+2. Remove only the viewers' access. Documents, owners and editors are not affected.
+
+   ```sql
+   DELETE FROM document_shares WHERE role = 'viewer' RETURNING document_id, user_id;
+   ```
+
+3. In Render, roll back to the last deploy from before roles.
+4. When it is live, run step 2 again, in case someone added a viewer in between.
+5. Check whether Render has turned automatic deploys off, and keep them off until `main` is
+   fixed, so that a push does not bring the faulty version back.
+
+Leave the `role` column in place: the previous version works with it, and dropping it would
+lose who was a viewer if the new version returns. Restoring the Neon backup is a last resort,
+because it also discards every change made after the backup.

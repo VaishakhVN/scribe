@@ -52,9 +52,9 @@ export async function seedDemoData(client: PoolClient): Promise<void> {
   );
   // Share only on first creation, so a restart never restores revoked access.
   if (inserted.rowCount === 1) {
-    await client.query('INSERT INTO document_shares (document_id, user_id) VALUES ($1, $2)', [
-      WELCOME_DOC,
-      BOB,
-    ]);
+    await client.query(
+      `INSERT INTO document_shares (document_id, user_id, role) VALUES ($1, $2, 'editor')`,
+      [WELCOME_DOC, BOB],
+    );
   }
 }

@@ -33,24 +33,37 @@ same-origin. In development Vite serves the client and proxies `/api/`.
 - `users`: unique `username`.
 - `sessions`: hash of the token, user, expiry.
 - `documents`: `owner_id`, `title` (1 to 200 characters), `content` (JSONB), `version`.
-- `document_shares`: primary key `(document_id, user_id)`; a row grants edit access.
+- `document_shares`: primary key `(document_id, user_id)`; `role` is `viewer` or
+  `editor`, enforced by a check constraint.
 
 All foreign keys cascade on delete.
 
 ## Access control
 
-| Action | Owner | Shared user | Anyone else |
-| --- | --- | --- | --- |
-| Open, edit content | yes | yes | 404 |
-| Rename | yes | 403 | 404 |
-| View, add or revoke shares | yes | 403 | 404 |
+| Action | Owner | Editor | Viewer | Anyone else |
+| --- | --- | --- | --- | --- |
+| Open | yes | yes | yes | 404 |
+| Edit content | yes | yes | 403 | 404 |
+| Rename | yes | 403 | 403 | 404 |
+| List, add, change or revoke shares | yes | 403 | 403 | 404 |
 
 Access is part of each SQL query. People without access get 404 instead of 403, so
-the API does not confirm that a document exists.
+the API does not confirm that a document exists. The browser hides controls that a role
+cannot use, but only the server's checks count.
+
+**Permission changes and saves take turns.** Each save, share, role change and revocation
+first locks the document's row, then reads the permission. Without the lock, a save that had
+to wait could finish using a permission that was removed while it waited. Once the owner sees
+that a change succeeded, no later save can use the old permission.
+
+**A document that is already open** picks up its new role when the person returns to the
+window. If they have unsaved edits, nothing is replaced: the save is refused and they can
+keep the text as their own copy. Changing the screen sooner would need real-time updates,
+which are out of scope; the server applies the change immediately either way.
 
 ## Saving and conflicts
 
-A save sends the `version` it started from. One `UPDATE` checks access and version
+A save sends the `version` it started from. One `UPDATE` checks permission and version
 and increments the version, so of several simultaneous saves exactly one succeeds.
 The others get `409 VERSION_CONFLICT` with `currentVersion`. Title and content share
 one version number, so a rename also makes another person's open copy stale. That is
@@ -99,8 +112,12 @@ mismatch with `409 SESSION_CHANGED`. The header only narrows access, never grant
 
 ## Trade-offs
 
-- **Schema created at startup, no migration tool.** Enough for a first release.
-  Changing an existing table later would need real migrations.
+- **Schema created and upgraded at startup, no migration tool.** Every statement is safe to
+  repeat. This suits additive changes such as the `role` column, whose default keeps existing
+  shares as editors. Anything that rewrites data would need real migrations.
+- **New shares default to Viewer in the application, but to `editor` in the table.** The
+  table default only describes rows from before roles existed, and rows written by the first
+  release if it is restored. See "Roll back" in `DEPLOYMENT.md`.
 - **Database sessions, not signed cookies.** One more query per request, but sign-out
   takes effect immediately and there is no signing secret to manage.
 - **Two health endpoints.** Render polls the one that skips the database, so polling

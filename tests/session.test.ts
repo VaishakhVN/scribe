@@ -100,4 +100,42 @@ describe('database initialization', () => {
     expect(after.body.title).toBe('Edited');
     await bob.get(`/api/documents/${WELCOME}`).expect(404);
   });
+
+  it('upgrades a database from before roles, keeping documents and shares', async () => {
+    const { agent: alice } = await signIn('alice');
+    const { agent: bob, user: bobUser } = await signIn('bob');
+    const { body: plan } = await alice.post('/api/documents').send({ title: 'Plan' }).expect(201);
+    // Exactly the first release's table: no role column, and shares that could edit.
+    await db.query('ALTER TABLE document_shares DROP COLUMN role');
+    await db.query('INSERT INTO document_shares (document_id, user_id) VALUES ($1, $2)', [
+      plan.id,
+      bobUser.id,
+    ]);
+    const snapshot = async () => ({
+      documents: (await db.query('SELECT * FROM documents ORDER BY id')).rows,
+      shares: (
+        await db.query(
+          'SELECT document_id, user_id, created_at FROM document_shares ORDER BY document_id',
+        )
+      ).rows,
+    });
+    const before = await snapshot();
+    expect(before.shares).toHaveLength(2);
+
+    await Promise.all([initDatabase(db), initDatabase(db)]);
+
+    expect(await snapshot()).toEqual(before);
+    const roles = await db.query('SELECT DISTINCT role FROM document_shares');
+    expect(roles.rows).toEqual([{ role: 'editor' }]);
+    const content = { type: 'doc', content: [{ type: 'paragraph' }] };
+    await bob.patch(`/api/documents/${plan.id}`).send({ version: 1, content }).expect(200);
+
+    // Running it again must not turn viewers back into editors.
+    await alice
+      .post(`/api/documents/${plan.id}/shares`)
+      .send({ username: 'bob', role: 'viewer' })
+      .expect(200);
+    await initDatabase(db);
+    await bob.patch(`/api/documents/${plan.id}`).send({ version: 2, content }).expect(403);
+  });
 });

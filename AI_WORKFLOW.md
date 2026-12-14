@@ -284,3 +284,63 @@ specific test documents.
 | The 4 new tests against the previous interface | All failed, as they should |
 | Cleanup statement on the local test database | Removed only the chosen document and its share; the welcome document was kept although its id was included |
 | Live site after deployment, at 1280 and 375 px in Chromium | All three interface changes work; Bob has no title field and Charlie is refused. Nothing was saved: document writes were blocked in the test browser, and the long sidebar title was simulated there |
+
+## Viewer and Editor roles (December 13, 2026)
+
+### Decisions by the candidate
+
+- Chose role-based sharing as the single optional stretch feature, and asked for an
+  investigation and a proposal before any change.
+- Reported that the assessment lists "Role-based sharing permissions beyond basic access" as
+  an optional feature. Claude Code has not seen the original assessment document.
+- Approved the proposal, Viewer as the preselected role, and five usability fixes.
+- Required existing shares to stay editors, a separate branch, the `v1.0-checkpoint` tag, a
+  Neon backup and a review before any merge or deployment, and a development cutoff.
+
+### Proposed and implemented by Claude Code
+
+- A `role` column on the existing sharing table, with permission checks on the server.
+- Row locking, so that saves and permission changes on one document take turns. This was not
+  in the proposal, which said a check inside the save statement would be enough. Writing the
+  tests showed that it was not.
+- A role choice in the sharing dialog, a read-only screen for viewers, and role changes that
+  are picked up on returning to the window without replacing unsaved edits.
+- Usability fixes: the document list stays usable in short windows; demo users are buttons, so
+  arrow keys no longer switch user by accident; tab names show the document and user; a new
+  document starts with its title selected; keyboard focus is kept in the sharing dialog and
+  the narrow-screen menu.
+
+### Problems found and corrected
+
+- **A save could outlive its permission.** If a save had to wait for another transaction on
+  the same document, it used the permission from before the wait. The deployed first version
+  has the same narrow gap when access is revoked.
+- After a downgrade, the header still said "You can edit the content" next to the message that
+  access was view only. Found by looking at screenshots.
+- The migration test first created its document with new code on the old table, which failed.
+  The test was wrong, not the migration.
+
+### Migration and rollback rehearsal
+
+Run locally with the real `v1.0-checkpoint` build and a scratch database, not on Neon:
+
+| Step | Result |
+| --- | --- |
+| Start the new version while the old one is running | Documents and sharing records identical before and after; all 4 shares became editors |
+| Existing session and existing editor on the new version | Still signed in; could save |
+| New viewer on the new version | Save refused (403) |
+| Return to the old version without the procedure | **The viewer could save.** This is the rollback risk |
+| Return to the old version with the procedure | Viewer refused, editor unaffected, sharing works |
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 63 of 63 passed, 13 of them new |
+| `npm run test:e2e` | 22 of 22 passed in Chromium, 8 of them new |
+| Seven protections removed one at a time (three locks, two viewer checks, the Viewer default, the unsaved-edit guard) | Each removal made at least one test fail |
+| Automated accessibility check (axe) on six screens | No violations |
+
+Not verified: anything on the live site or Neon, because this version is not deployed; Firefox,
+Safari, phones and screen readers. The candidate had not yet reviewed this version when this
+was written.

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TITLE_MAX_LENGTH } from '../shared/limits.js';
-import type { RichTextNode } from '../shared/types.js';
+import { type RichTextNode, SHARE_ROLES } from '../shared/types.js';
 
 const MAX_NESTING = 50;
 
@@ -68,7 +68,10 @@ const username = storableText.trim().toLowerCase().min(1, 'Username is required.
 export const EMPTY_DOC: RichTextNode = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 export const loginBody = z.object({ username });
-export const shareBody = z.object({ username });
+export const shareBody = z.object({
+  username,
+  role: z.enum(SHARE_ROLES, 'The role must be viewer or editor.').optional(),
+});
 export const createDocumentBody = z.object({
   title: title.default('Untitled document'),
   content: richTextContent.optional(),

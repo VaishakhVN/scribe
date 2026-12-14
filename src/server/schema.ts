@@ -27,7 +27,7 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS documents_owner_idx ON documents (owner_id);
 
-  -- A row grants edit access. The primary key prevents duplicate shares.
+  -- A row grants access. The primary key prevents duplicate shares.
   CREATE TABLE IF NOT EXISTS document_shares (
     document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
     user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -35,11 +35,16 @@ const SCHEMA = `
     PRIMARY KEY (document_id, user_id)
   );
   CREATE INDEX IF NOT EXISTS document_shares_user_idx ON document_shares (user_id);
+
+  -- Added after the first release. Shares from before roles existed could edit, so
+  -- they become editors. The application always sets the role of new shares itself.
+  ALTER TABLE document_shares ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'editor'
+    CHECK (role IN ('viewer', 'editor'));
 `;
 
 const INIT_LOCK = 728_041;
 
-/** Creates tables and demo data. Safe to run on every start. */
+/** Creates or upgrades tables and adds demo data. Safe to run on every start. */
 export async function initDatabase(pool: Db): Promise<void> {
   await withTransaction(pool, async (client) => {
     // Overlapping deploys may start together, and IF NOT EXISTS alone can race.
