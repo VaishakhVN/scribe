@@ -3,9 +3,19 @@
 A lightweight collaborative document editor: create rich-text documents, share
 them with other people, and never silently overwrite someone else's changes.
 
-**Status: Milestone 1 of 6.** The backend, database, access control and API tests
-are complete. The frontend is only a connectivity check. The editor, file import
-and sharing dialog are not built yet, and there is no public deployment.
+![Draftspace editor](docs/screenshots/editor.png)
+
+**Status: Milestones 1 to 3 of 6.** The application is complete and works locally.
+It is not deployed yet.
+
+## What it does
+
+- Create, rename, edit, save and reopen documents.
+- Bold, italic, underline, headings 1 to 3, bulleted and numbered lists, undo and redo.
+- Import a plain-text `.txt` file (UTF-8 or UTF-16, up to 200 KB) as a new document.
+- Share a document with another demo user, and remove access again.
+- Show owned and shared documents in separate lists.
+- Warn before unsaved edits are lost, and never overwrite a newer version.
 
 ## Run locally
 
@@ -22,9 +32,23 @@ Tables and demo data are created when the server starts.
 
 ## Demo users
 
-Sign in as **Alice**, **Bob** or **Charlie**. There is no password: this is a
-demonstration mechanism, not production authentication. "Welcome to Draftspace" is
-owned by Alice and shared with Bob; Charlie cannot see it.
+Sign in as **Alice**, **Bob** or **Charlie**, and switch at the bottom of the sidebar.
+There is no password: this is a demonstration mechanism, not production
+authentication. "Welcome to Draftspace" is owned by Alice and shared with Bob; Charlie
+cannot see it.
+
+Tabs in one browser share a single demo user. To work as two people side by side, open
+the second one in a private window.
+
+## Try it
+
+1. As Alice, create a document, format some text and press **Save** (or Ctrl+S).
+2. Choose **Share** and give Bob access.
+3. Switch to Bob. The document is under "Shared with me"; Bob can edit it, but cannot
+   rename or share it.
+4. Copy the address, switch to Charlie and open it: access is denied.
+5. For a version conflict, open the document as Alice and, in a private window, as Bob.
+   Edit in both, save one, then save the other.
 
 ## Commands
 
@@ -32,10 +56,14 @@ owned by Alice and shared with Bob; Charlie cannot see it.
 | --- | --- |
 | `npm run dev` | API on port 3000 and Vite on port 5173, with reload |
 | `npm run typecheck` | Type-check client, server and tests |
-| `npm test` | API tests against the `draftspace_test` PostgreSQL database |
+| `npm test` | API and editor-contract tests against the `draftspace_test` PostgreSQL database |
+| `npm run test:e2e` | Build, then run browser tests against the compiled app and the test database |
 | `npm run build` | Type-check, then compile the client and server to `dist/` |
 | `npm start` | Run the compiled server (set `NODE_ENV=production` to serve the client) |
 | `npm run db:down` | Stop the database and keep its data |
+
+Before the first `npm run test:e2e`, install its browser once with
+`npx playwright install chromium`.
 
 ## Configuration
 
@@ -59,6 +87,7 @@ Errors always have the shape `{ "error": { "code", "message", "details"? } }`.
 | `GET /api/session`, `DELETE /api/session` | user, anyone | Current user, sign out |
 | `GET /api/documents` | user | `{ owned, shared }` |
 | `POST /api/documents` `{title?, content?}` | user | Create |
+| `POST /api/documents/import` | user | Create from a `.txt` request body (`Content-Type: text/plain`, URI-encoded name in `X-File-Name`) |
 | `GET /api/documents/:id` | owner, editor | Open |
 | `PATCH /api/documents/:id` `{version, content?, title?}` | owner, editor | Save; only the owner may send `title` |
 | `GET /api/documents/:id/shares` | owner | List people with access |

@@ -6,6 +6,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import type { CookieOptions, Request, RequestHandler } from 'express';
+import { ACTING_USER_HEADER } from '../shared/limits.js';
 import type { User } from '../shared/types.js';
 import type { Db } from './db.js';
 import { ApiError } from './errors.js';
@@ -58,6 +59,17 @@ export function requireUser(db: Db): RequestHandler {
       req.user = rows[0];
     }
     if (!req.user) throw new ApiError(401, 'UNAUTHENTICATED', 'Please choose a demo user first.');
+
+    // All tabs share one cookie. Without this check, switching user in one tab
+    // would make another tab save as the wrong person. It grants no access.
+    const expected = req.get(ACTING_USER_HEADER);
+    if (expected !== undefined && expected !== req.user.id) {
+      throw new ApiError(
+        409,
+        'SESSION_CHANGED',
+        `This browser is now signed in as ${req.user.displayName}, probably from another tab.`,
+      );
+    }
     next();
   };
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { TITLE_MAX_LENGTH } from '../shared/limits.js';
 import type { RichTextNode } from '../shared/types.js';
 
-export const TITLE_MAX_LENGTH = 200;
 const MAX_NESTING = 50;
 
 // PostgreSQL text and jsonb cannot store NUL characters or unpaired surrogates.
@@ -28,8 +28,9 @@ const heading = z.object({
   attrs: z.object({ level: z.int().min(1).max(3) }),
   content: inline,
 });
+// As in the editor schema, a list item starts with a paragraph.
 const listItems: z.ZodType<RichTextNode[]> = z.lazy(() =>
-  z.array(z.object({ type: z.literal('listItem'), content: z.array(block).min(1) })).min(1),
+  z.array(z.object({ type: z.literal('listItem'), content: z.tuple([paragraph], block) })).min(1),
 );
 const bulletList = z.object({ type: z.literal('bulletList'), content: listItems });
 const orderedList = z.object({
@@ -57,7 +58,7 @@ export const richTextContent = z
   .custom<unknown>(isWithinNestingLimit, 'The document is nested too deeply.')
   .pipe(richTextDoc);
 
-const title = storableText
+export const title = storableText
   .trim()
   .min(1, 'Title cannot be empty.')
   .max(TITLE_MAX_LENGTH, `Title must be ${TITLE_MAX_LENGTH} characters or fewer.`);

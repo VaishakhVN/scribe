@@ -191,7 +191,7 @@ describe('validation', () => {
   const nested = (depth: number) => {
     let json = '{"type":"paragraph"}';
     for (let i = 0; i < depth; i++) {
-      json = `{"type":"bulletList","content":[{"type":"listItem","content":[${json}]}]}`;
+      json = `{"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph"},${json}]}]}`;
     }
     return `{"version":1,"content":{"type":"doc","content":[${json}]}}`;
   };

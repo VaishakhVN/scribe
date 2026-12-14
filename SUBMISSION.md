@@ -1,29 +1,46 @@
 # Submission
 
-Draft. Milestone 1 of 6 is complete.
+Draft. The application is complete locally; deployment and the video remain.
 
 | Item | Status |
 | --- | --- |
-| Source code | Milestone 1 |
+| Source code | Milestones 1 to 3 |
 | Live deployment URL | Not deployed |
 | Walkthrough video (3 to 5 minutes) | Not recorded |
 | Public Google Drive folder | Not created |
 
 ## Requirements
 
-| Requirement | Status |
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Create, rename, edit, save, reopen | Done | `e2e/workspace.spec.ts` |
+| Bold, italic, underline, headings, lists | Done | `e2e/workspace.spec.ts`, `tests/editor-contract.test.ts` |
+| File upload (`.txt` import) | Done | `tests/import.test.ts`, browser test |
+| Ownership and sharing | Done | `tests/documents.test.ts`, browser test |
+| Owned and shared documents shown separately | Done | Browser test |
+| Persistence | Done | Browser tests reload the page |
+| Validation and error handling | Done | API and browser tests |
+| Automated tests | Done | 50 API and contract tests, 9 browser tests |
+| Public deployment | Not done | `render.yaml` is written but untested on Render |
+| Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md` |
+
+## Screenshots
+
+| | |
 | --- | --- |
-| Create, rename, edit, save, reopen | API done, interface pending |
-| Rich-text formatting | Storage and validation done, editor pending |
-| File upload (.txt import) | Pending |
-| Ownership and sharing | API done, interface pending |
-| Owned and shared documents shown separately | API and basic list done |
-| Persistence | Done |
-| Validation and error handling | API done, interface pending |
-| Automated tests | 34 API tests; browser tests pending |
-| Public deployment | Configuration written, not deployed |
-| Setup and architecture documentation | Current for Milestone 1 |
+| [Editor](docs/screenshots/editor.png) | [Sharing](docs/screenshots/share.png) |
+| [Document shared with Bob](docs/screenshots/shared-with-me.png) | [Version conflict](docs/screenshots/conflict.png) |
+| [Charlie denied access](docs/screenshots/no-access.png) | [Sign-in](docs/screenshots/sign-in.png) |
+| [Narrow screen](docs/screenshots/mobile-editor.png) | [Narrow screen, document list](docs/screenshots/mobile-menu.png) |
+
+## Known limitations
+
+- Demo authentication: anyone can act as any demo user, so a public deployment is a
+  shared sandbox where visitors see and change each other's documents.
+- No deletion, real-time editing, comments or version history.
+- Browser tests cover Chromium only.
 
 ## Reviewer instructions
 
-To be completed after deployment. To run locally, see [README.md](README.md).
+The live URL will be added after deployment. "Try it" in [README.md](README.md) is a
+five-step tour that covers sharing, access control and conflicts.

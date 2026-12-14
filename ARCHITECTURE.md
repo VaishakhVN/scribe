@@ -1,11 +1,11 @@
 # Architecture
 
-Describes Milestone 1. Planned parts are marked as such.
+Describes the application as of Milestone 3.
 
 ## Overview
 
 ```
-Browser (React, Vite)  --/api-->  Express  --pg-->  PostgreSQL
+Browser (React, Tiptap)  --/api-->  Express  --pg-->  PostgreSQL
 ```
 
 One npm package and one deployable process. In production Express serves both the
@@ -14,14 +14,19 @@ same-origin. In development Vite serves the client and proxies `/api/`.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/shared/types.ts` | API contract used by both sides |
+| `src/shared/` | API types and limits used by both sides |
 | `src/server/app.ts` | Builds the Express app; tests use it without opening a port |
 | `src/server/index.ts` | Configuration, database initialization, startup, shutdown |
 | `src/server/auth.ts` | Demo sessions |
 | `src/server/documents.ts` | Every document and sharing query, with authorization |
 | `src/server/validation.ts` | Zod schemas, including the rich-text allowlist |
+| `src/server/import.ts` | Converts an uploaded text file to a document |
 | `src/server/schema.ts`, `seed.ts` | Idempotent tables and demo data |
-| `src/client/` | Connectivity check; becomes the workspace in Milestone 2 |
+| `src/client/App.tsx` | Session: loading, sign-in, current user |
+| `src/client/Workspace.tsx` | Document list, open document, and every action that leaves it |
+| `src/client/DocumentEditor.tsx` | One open document: title, editor, sharing, save problems |
+| `src/client/useDocumentDraft.ts` | Unsaved-change tracking and saving |
+| `src/client/editorExtensions.ts` | The Tiptap schema |
 
 ## Data model
 
@@ -51,13 +56,35 @@ The others get `409 VERSION_CONFLICT` with `currentVersion`. Title and content s
 one version number, so a rename also makes another person's open copy stale. That is
 stricter than necessary, but simple and never loses data.
 
+In the browser, saving is explicit. A rejected save keeps the edits on screen and
+offers to save them as a new document or to discard them and load the latest version.
+There is deliberately no "overwrite anyway". Edits typed while a save is running stay
+marked as unsaved. Opening, creating, importing and switching user all pass through one
+function that asks first when there are unsaved edits; the browser's own prompt covers
+closing and reloading the tab.
+
+If a save succeeds but its response is lost, the next attempt reports a conflict with
+the user's own change. Nothing is lost, but the message is misleading in that case.
+
 ## Content safety
 
 Content is Tiptap JSON, never HTML. The server accepts only paragraphs, headings 1
 to 3, bulleted and numbered lists, line breaks, and bold, italic and underline.
 Unknown nodes and marks are rejected and unknown attributes are dropped. Nesting is
 limited before the recursive schema runs, and request bodies are limited to 1 MB.
-The Milestone 2 editor must enable the same set of extensions, or saves will fail.
+
+The editor must enable exactly the same formatting, or saves would fail.
+`tests/editor-contract.test.ts` compares the two schemas and passes content generated
+by the real Tiptap engine through the server's validation.
+
+## File import
+
+The browser sends the file itself, and the server checks the extension, size, encoding
+and content; the browser's own checks only give faster feedback. Blank lines separate
+paragraphs and single line breaks are kept. Several blank lines in a row become one
+paragraph break. The text becomes JSON text nodes and is never parsed as HTML. A file
+with so many lines that its JSON would approach the 1 MB save limit is refused, so an
+imported document can always be edited and saved.
 
 ## Demo authentication
 
@@ -65,6 +92,10 @@ Signing in needs only a username, so **anyone can act as any demo user**. Behind
 sessions are realistic: random 256-bit tokens stored as SHA-256 hashes, 7-day expiry,
 and `HttpOnly`, `SameSite=Lax` cookies that are `Secure` in production. Real
 authentication would replace only the `POST /api/session` handler.
+
+Tabs share one cookie, so switching user in one tab also changes who the others act as.
+Each request therefore names the user its tab is showing, and the server refuses a
+mismatch with `409 SESSION_CHANGED`. The header only narrows access, never grants it.
 
 ## Trade-offs
 
@@ -74,6 +105,10 @@ authentication would replace only the `POST /api/session` handler.
   takes effect immediately and there is no signing secret to manage.
 - **Two health endpoints.** Render polls the one that skips the database, so polling
   does not keep Neon awake or restart the app during a database outage.
+- **No router library.** One address pattern, `/d/:id`, lets a refresh or link reopen a
+  document. Moving between documents does not add browser history entries.
+- **Sharing lists all demo users.** Right for three seeded accounts; real use would need
+  a search by name or email.
 - **Tests use real PostgreSQL.** They need Docker, but constraints, JSONB and
   concurrent updates are what the tests are meant to check.
 

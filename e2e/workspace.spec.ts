@@ -1,0 +1,341 @@
+import { type Browser, type Page, expect, test } from '@playwright/test';
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Document content' });
+const title = (page: Page) => page.getByRole('textbox', { name: 'Document title' });
+const saveStatus = (page: Page) => page.locator('.save-status');
+const section = (page: Page, name: 'Owned by me' | 'Shared with me') =>
+  page.getByRole('region', { name });
+const unsavedDialog = (page: Page) => page.getByRole('dialog', { name: 'Save your changes first?' });
+const uniqueTitle = (name: string) => `${name} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+/** Opens the app as a demo user in an isolated browser profile. Fails on any script error. */
+async function openAs(browser: Browser, name: string, path = '/'): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.on('pageerror', (err) => expect.soft(err.message, 'uncaught page error').toBe(''));
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) expect.soft(message.text()).toBe('');
+  });
+  await page.goto(path);
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByLabel('Demo user')).toHaveValue(name.toLowerCase());
+  return page;
+}
+
+async function createSaved(page: Page, name: string, text: string) {
+  await page.getByRole('button', { name: 'New document' }).first().click();
+  await title(page).fill(name);
+  await editor(page).click();
+  await page.keyboard.type(text);
+  await save(page);
+}
+
+async function save(page: Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(saveStatus(page)).toHaveText('All changes saved');
+}
+
+async function setAccess(page: Page, button: string) {
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('button', { name: button }).click();
+  const opposite = button.startsWith('Give')
+    ? button.replace('Give access to', 'Remove access for')
+    : button.replace('Remove access for', 'Give access to');
+  await expect(page.getByRole('button', { name: opposite })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+}
+
+test('creates, formats, saves and reopens a document', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Formatting');
+  await page.getByRole('button', { name: 'New document' }).first().click();
+  await title(page).fill(name);
+  await editor(page).click();
+
+  const style = page.getByLabel('Text style');
+  const press = (label: string) => page.getByRole('button', { name: label, exact: true }).click();
+  for (const level of [1, 2, 3]) {
+    await style.selectOption(`Heading ${level}`);
+    await page.keyboard.type(`Heading ${level}`);
+    await page.keyboard.press('Enter');
+  }
+  for (const mark of ['Bold', 'Italic', 'Underline']) {
+    await press(mark);
+    await page.keyboard.type(mark);
+    await press(mark);
+    await page.keyboard.type(' ');
+  }
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('second line');
+  await page.keyboard.press('Enter');
+  await press('Bulleted list');
+  await page.keyboard.type('bullet');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await press('Numbered list');
+  await page.keyboard.type('first');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('nested');
+
+  await expect(saveStatus(page)).toHaveText('Unsaved changes');
+  await save(page);
+  const before = await editor(page).innerHTML();
+
+  const expectFormatting = async () => {
+    const content = editor(page);
+    await expect(title(page)).toHaveValue(name);
+    for (const level of [1, 2, 3]) {
+      await expect(content.locator(`h${level}`)).toHaveText(`Heading ${level}`);
+    }
+    await expect(content.locator('strong')).toHaveText('Bold');
+    await expect(content.locator('em')).toHaveText('Italic');
+    await expect(content.locator('u')).toHaveText('Underline');
+    await expect(content.locator('ul li')).toHaveText('bullet');
+    await expect(content.locator('ol ol li')).toHaveText('nested');
+    expect(await content.innerHTML()).toBe(before);
+    await expect(saveStatus(page)).toHaveText('All changes saved');
+  };
+
+  await page.reload();
+  await expectFormatting();
+
+  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' }).click();
+  await expect(title(page)).toHaveValue('Welcome to Draftspace');
+  await section(page, 'Owned by me').getByRole('button', { name }).click();
+  await expectFormatting();
+});
+
+test('undoes and redoes, and saves with the keyboard', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await page.getByRole('button', { name: 'New document' }).first().click();
+  await editor(page).click();
+  await page.keyboard.type('hello');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(editor(page)).not.toContainText('hello');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(editor(page)).toContainText('hello');
+  await page.keyboard.press('Control+s');
+  await expect(saveStatus(page)).toHaveText('All changes saved');
+});
+
+test('imports a text file and explains files it cannot import', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Notes');
+  const choose = async (fileName: string, content: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Import file' }).click();
+    await (await chooser).setFiles({
+      name: fileName,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(content),
+    });
+  };
+  const alert = page.getByRole('alert');
+
+  await choose('report.pdf', 'x');
+  await expect(alert).toContainText('Only plain-text .txt files');
+  await choose('empty.txt', '');
+  await expect(alert).toContainText('is empty');
+  await choose('blank.txt', '  \n ');
+  await expect(alert).toContainText('This file is empty');
+  await choose('big.txt', 'x'.repeat(200 * 1024 + 1));
+  await expect(alert).toContainText('too large');
+
+  await choose(`${name}.txt`, 'First\nsecond line\n\n<img src=x onerror=alert(1)>');
+  await expect(title(page)).toHaveValue(name);
+  await expect(editor(page).locator('p')).toHaveCount(2);
+  await expect(editor(page).locator('p').first().locator('br')).toHaveCount(1);
+  await expect(editor(page).locator('p').last()).toHaveText('<img src=x onerror=alert(1)>');
+  await expect(editor(page).locator('img:not(.ProseMirror-separator)')).toHaveCount(0);
+  await expect(page.getByText(`Imported “${name}.txt”`)).toBeVisible();
+
+  // The import is an ordinary document: editable, saveable and still there after a refresh.
+  await editor(page).click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' edited');
+  await save(page);
+  await page.reload();
+  await expect(editor(page).locator('p').last()).toHaveText('<img src=x onerror=alert(1)> edited');
+});
+
+test('shares with Bob, denies Charlie, and revokes access', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Shared plan');
+  await createSaved(alice, name, 'from alice');
+  await setAccess(alice, 'Give access to Bob');
+  const path = new URL(alice.url()).pathname;
+
+  const bob = await openAs(browser, 'Bob');
+  await expect(section(bob, 'Owned by me').getByRole('button', { name })).toHaveCount(0);
+  await section(bob, 'Shared with me').getByRole('button', { name }).click();
+  await expect(bob.getByRole('heading', { name })).toBeVisible();
+  await expect(bob.getByText('Shared by Alice')).toBeVisible();
+  await expect(title(bob)).toHaveCount(0);
+  await expect(bob.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);
+
+  await editor(bob).click();
+  await bob.keyboard.press('Control+End');
+  await bob.keyboard.type(' and bob');
+  await save(bob);
+  await alice.reload();
+  await expect(editor(alice)).toHaveText('from alice and bob');
+
+  const charlie = await openAs(browser, 'Charlie', path);
+  await expect(charlie.getByText('This document could not be opened')).toBeVisible();
+  await expect(charlie.getByRole('button', { name })).toHaveCount(0);
+  await expect(charlie.getByText('from alice')).toHaveCount(0);
+
+  // Bob is in the middle of an edit when access is removed.
+  await editor(bob).click();
+  await bob.keyboard.type('late edit ');
+  await setAccess(alice, 'Remove access for Bob');
+  await bob.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(bob.getByRole('alert')).toContainText('You no longer have access');
+  await expect(editor(bob)).toContainText('late edit');
+  await bob.getByRole('button', { name: 'Save my edits as a copy' }).click();
+  await expect(title(bob)).toHaveValue(`${name} (my copy)`);
+  await expect(editor(bob)).toContainText('late edit');
+  await expect(section(bob, 'Shared with me').getByRole('button', { name })).toHaveCount(0);
+  await bob.goto(path);
+  await expect(bob.getByText('This document could not be opened')).toBeVisible();
+});
+
+test('never overwrites a newer version', async ({ browser }) => {
+  const alice = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Conflict');
+  await createSaved(alice, name, 'original');
+  await setAccess(alice, 'Give access to Bob');
+  const path = new URL(alice.url()).pathname;
+  const bob = await openAs(browser, 'Bob', path);
+
+  const conflict = async (text: string) => {
+    await editor(alice).click();
+    await alice.keyboard.type(`alice ${text} `);
+    await editor(bob).click();
+    await bob.keyboard.type(`bob ${text} `);
+    await save(alice);
+    await bob.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(bob.getByRole('alert')).toContainText('Someone else saved a newer version');
+    await expect(saveStatus(bob)).toHaveText('Not saved');
+    await expect(editor(bob)).toContainText(`bob ${text}`);
+  };
+
+  await conflict('one');
+  await bob.getByRole('button', { name: 'Discard my edits and load latest' }).click();
+  await expect(editor(bob)).toContainText('alice one');
+  await expect(editor(bob)).not.toContainText('bob one');
+  await expect(saveStatus(bob)).toHaveText('All changes saved');
+
+  await conflict('two');
+  await bob.getByRole('button', { name: 'Save my edits as a copy' }).click();
+  await expect(title(bob)).toHaveValue(`${name} (my copy)`);
+  await expect(editor(bob)).toContainText('bob two');
+
+  await alice.reload();
+  await expect(editor(alice)).toContainText('alice two');
+  await expect(editor(alice)).not.toContainText('bob');
+});
+
+test('protects unsaved edits when leaving a document', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  const name = uniqueTitle('Unsaved');
+  await createSaved(page, name, 'saved ');
+  const welcome = section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' });
+  const dialog = unsavedDialog(page);
+
+  // Switching documents: keep editing, then save and continue.
+  await page.keyboard.press('Control+End');
+  await editor(page).pressSequentially('kept');
+  await welcome.click();
+  await expect(dialog.getByRole('button', { name: 'Save and continue' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(editor(page)).toContainText('kept');
+  await welcome.click();
+  await dialog.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(title(page)).toHaveValue('Welcome to Draftspace');
+  await section(page, 'Owned by me').getByRole('button', { name }).click();
+  await expect(editor(page)).toContainText('kept');
+
+  // Switching users: cancelling leaves the user unchanged, discarding switches.
+  await title(page).fill(`${name} renamed`);
+  const user = page.getByLabel('Demo user');
+  await user.selectOption('Bob');
+  await dialog.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(user).toHaveValue('alice');
+  await expect(title(page)).toHaveValue(`${name} renamed`);
+
+  // Reloading: the browser asks first.
+  const prompt = page.waitForEvent('dialog');
+  // Not awaited: Playwright's reload never settles when the prompt is dismissed.
+  void page.evaluate(() => window.location.reload()).catch(() => {});
+  const browserDialog = await prompt;
+  expect(browserDialog.type()).toBe('beforeunload');
+  await browserDialog.dismiss();
+  await expect(title(page)).toHaveValue(`${name} renamed`);
+
+  await user.selectOption('Bob');
+  await dialog.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(user).toHaveValue('bob');
+  await expect(page.getByText('Hello, Bob')).toBeVisible();
+  await expect(page.getByRole('button', { name })).toHaveCount(0);
+});
+
+test('keeps edits when saving fails, including typing during a slow save', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await createSaved(page, uniqueTitle('Failures'), 'start ');
+
+  await page.context().setOffline(true);
+  await editor(page).pressSequentially('offline ');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Cannot reach the server');
+  await expect(editor(page)).toContainText('offline');
+  await page.context().setOffline(false);
+  await save(page);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/documents/*', async (route) => {
+    if (route.request().method() === 'PATCH') await held;
+    await route.continue();
+  });
+  await editor(page).pressSequentially('one ');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(saveStatus(page)).toHaveText('Saving…');
+  await editor(page).pressSequentially('two ');
+  release();
+  await expect(saveStatus(page)).toHaveText('Unsaved changes');
+  await save(page);
+  await page.reload();
+  await expect(editor(page)).toContainText('two');
+});
+
+test('does not save as another user after a second tab switches user', async ({ browser }) => {
+  const first = await openAs(browser, 'Alice');
+  await createSaved(first, uniqueTitle('Tabs'), 'text ');
+  const second = await first.context().newPage();
+  await second.goto('/');
+  await second.getByLabel('Demo user').selectOption('Bob');
+  await expect(second.getByText('Hello, Bob')).toBeVisible();
+
+  await editor(first).pressSequentially('more ');
+  await first.getByRole('button', { name: 'Save', exact: true }).click();
+  await first.getByRole('button', { name: 'Continue as Alice' }).click();
+  await expect(editor(first)).toContainText('more');
+  await save(first);
+});
+
+test('works on a narrow screen', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await page.setViewportSize({ width: 375, height: 740 });
+  await expect(page.getByRole('navigation')).toBeHidden();
+  await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await section(page, 'Owned by me').getByRole('button', { name: 'Welcome to Draftspace' }).click();
+  await expect(editor(page)).toBeVisible();
+  await expect(page.getByRole('navigation')).toBeHidden();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});

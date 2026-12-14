@@ -1,0 +1,285 @@
+import { Menu } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IMPORT_MAX_BYTES, IMPORT_MAX_LABEL, TITLE_MAX_LENGTH } from '../shared/limits';
+import type { DocumentDetail, DocumentList, User } from '../shared/types';
+import { api, errorMessage, hasCode } from './api';
+import { DocumentEditor, type EditorHandle } from './DocumentEditor';
+import { Sidebar } from './Sidebar';
+import { UnsavedChangesDialog } from './UnsavedChangesDialog';
+
+type View =
+  | { kind: 'empty' }
+  | { kind: 'loading'; id: string }
+  | { kind: 'failed'; id: string; message: string; canRetry: boolean }
+  | { kind: 'open'; document: DocumentDetail };
+
+interface Props {
+  user: User;
+  users: User[];
+  sessionLost: string | undefined;
+  signIn: (username: string) => Promise<void>;
+}
+
+const idFromUrl = () => /^\/d\/([^/]+)$/.exec(window.location.pathname)?.[1];
+
+/** The address bar follows the open document, so a refresh reopens it. */
+const showInUrl = (id?: string) => window.history.replaceState(null, '', id ? `/d/${id}` : '/');
+
+function checkImportFile(file: File): string | undefined {
+  if (!/\.txt$/i.test(file.name)) {
+    return `“${file.name}” cannot be imported. Only plain-text .txt files are supported.`;
+  }
+  if (file.size === 0) return `“${file.name}” is empty, so there is nothing to import.`;
+  if (file.size > IMPORT_MAX_BYTES) {
+    return `“${file.name}” is too large. Files can be up to ${IMPORT_MAX_LABEL}.`;
+  }
+  return undefined;
+}
+
+export function Workspace({ user, users, sessionLost, signIn }: Props) {
+  const [documents, setDocuments] = useState<DocumentList>();
+  const [listError, setListError] = useState<string>();
+  const [view, setView] = useState<View>({ kind: 'empty' });
+  const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string }>();
+  const [pendingLeave, setPendingLeave] = useState<{ proceed: () => void }>();
+  const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const editorRef = useRef<EditorHandle>(null);
+  const latestOpen = useRef(0);
+
+  const refreshList = useCallback(async () => {
+    try {
+      setDocuments(await api.listDocuments());
+      setListError(undefined);
+    } catch (err) {
+      setListError(errorMessage(err));
+    }
+  }, []);
+
+  const openDocument = useCallback(async (id: string) => {
+    const request = ++latestOpen.current;
+    setMenuOpen(false);
+    setNotice(undefined);
+    setView({ kind: 'loading', id });
+    showInUrl(id);
+    let next: View;
+    try {
+      next = { kind: 'open', document: await api.getDocument(id) };
+    } catch (err) {
+      const canRetry = !hasCode(err, 'DOCUMENT_NOT_FOUND');
+      next = { kind: 'failed', id, message: errorMessage(err), canRetry };
+    }
+    // Ignore the response if another document was chosen in the meantime.
+    if (request === latestOpen.current) setView(next);
+  }, []);
+
+  useEffect(() => {
+    void refreshList();
+    const id = idFromUrl();
+    if (id) void openDocument(id);
+    else showInUrl();
+  }, [refreshList, openDocument]);
+
+  // Picks up documents that were shared or revoked while this tab was in the background.
+  useEffect(() => {
+    const onFocus = () => void refreshList();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refreshList]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  /** Every action that would close the open document goes through here. */
+  function leaveDocument(proceed: () => void) {
+    if (editorRef.current?.isDirty()) setPendingLeave({ proceed });
+    else proceed();
+  }
+
+  /** Blocks input while running, so nothing can be typed into a document about to close. */
+  async function runBlocking(action: () => Promise<void>) {
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      await action();
+    } catch (err) {
+      setNotice({ tone: 'error', text: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showNewDocument(document: DocumentDetail) {
+    latestOpen.current++;
+    setView({ kind: 'open', document });
+    showInUrl(document.id);
+    setMenuOpen(false);
+    void refreshList();
+  }
+
+  const createDocument = () =>
+    leaveDocument(
+      () => void runBlocking(async () => showNewDocument(await api.createDocument({}))),
+    );
+
+  function importFile(file: File) {
+    const invalid = checkImportFile(file);
+    if (invalid) {
+      setMenuOpen(false);
+      setNotice({ tone: 'error', text: invalid });
+      return;
+    }
+    leaveDocument(
+      () =>
+        void runBlocking(async () => {
+          showNewDocument(await api.importFile(file));
+          setNotice({ tone: 'info', text: `Imported “${file.name}” as a new document.` });
+        }),
+    );
+  }
+
+  const switchUser = (username: string) =>
+    leaveDocument(() => void runBlocking(() => signIn(username)));
+
+  const openId = view.kind === 'open' ? view.document.id : view.kind === 'empty' ? undefined : view.id;
+
+  return (
+    <div className={`workspace ${menuOpen ? 'menu-open' : ''}`} inert={busy} aria-busy={busy}>
+      <Sidebar
+        user={user}
+        users={users}
+        documents={documents}
+        listError={listError}
+        openId={openId}
+        onOpen={(id) => leaveDocument(() => void openDocument(id))}
+        onNew={createDocument}
+        onImport={importFile}
+        onSwitchUser={switchUser}
+        onRetryList={() => void refreshList()}
+      />
+      <button
+        className="backdrop"
+        aria-label="Close document list"
+        onClick={() => setMenuOpen(false)}
+      />
+
+      <main className="main" inert={menuOpen}>
+        <div className="mobile-bar">
+          <button
+            className="button"
+            aria-expanded={menuOpen}
+            aria-controls="sidebar"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu /> Documents
+          </button>
+          <span>{user.displayName}</span>
+        </div>
+
+        {sessionLost && (
+          <div className="banner error" role="alert">
+            <div>
+              <strong>{sessionLost}</strong>
+              <p>
+                Tabs in one browser share a single demo user. Nothing can be saved here until you
+                continue as {user.displayName}. Use a private window to work as two users at once.
+              </p>
+            </div>
+            <div className="banner-actions">
+              <button
+                className="button"
+                onClick={() =>
+                  void runBlocking(async () => {
+                    await signIn(user.username);
+                    await refreshList();
+                  })
+                }
+              >
+                Continue as {user.displayName}
+              </button>
+            </div>
+          </div>
+        )}
+        {notice && (
+          <div
+            className={`banner ${notice.tone}`}
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+          >
+            <p>{notice.text}</p>
+            <button className="button" onClick={() => setNotice(undefined)}>
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {view.kind === 'empty' && (
+          <div className="centered">
+            <h1>Hello, {user.displayName}</h1>
+            <p>Open a document from the list, or start a new one.</p>
+            <button className="button primary" onClick={createDocument}>
+              New document
+            </button>
+          </div>
+        )}
+        {view.kind === 'loading' && (
+          <p className="centered" role="status">
+            Opening document…
+          </p>
+        )}
+        {view.kind === 'failed' && (
+          <div className="centered" role="alert">
+            <h1>This document could not be opened</h1>
+            <p>{view.message}</p>
+            {view.canRetry && (
+              <button className="button primary" onClick={() => void openDocument(view.id)}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+        {view.kind === 'open' && (
+          <DocumentEditor
+            // Includes the version so that loading the latest version starts afresh.
+            key={`${view.document.id}:${view.document.version}`}
+            ref={editorRef}
+            document={view.document}
+            users={users}
+            onSaved={() => void refreshList()}
+            onLoadLatest={() => void openDocument(view.document.id)}
+            onSaveCopy={(title, content) =>
+              void runBlocking(async () => {
+                const suffix = ' (my copy)';
+                const base = title.trim().slice(0, TITLE_MAX_LENGTH - suffix.length).toWellFormed();
+                const copy = await api.createDocument({
+                  title: `${base || 'Untitled document'}${suffix}`,
+                  content,
+                });
+                showNewDocument(copy);
+              })
+            }
+          />
+        )}
+      </main>
+
+      {pendingLeave && (
+        <UnsavedChangesDialog
+          onCancel={() => setPendingLeave(undefined)}
+          onDiscard={() => {
+            setPendingLeave(undefined);
+            pendingLeave.proceed();
+          }}
+          onSave={async () => {
+            const saved = await editorRef.current!.saveAll();
+            setPendingLeave(undefined);
+            // On failure the editor stays open and explains the problem.
+            if (saved) pendingLeave.proceed();
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,11 @@
-import type { ApiErrorBody, DocumentList, User } from '../shared/types';
+import { ACTING_USER_HEADER } from '../shared/limits';
+import type {
+  ApiErrorBody,
+  DocumentDetail,
+  DocumentList,
+  RichTextNode,
+  User,
+} from '../shared/types';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -10,32 +17,84 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`/api${path}`, {
-      ...init,
-      headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-    });
-  } catch {
-    throw new ApiRequestError(0, 'NETWORK_ERROR', 'Cannot reach the server.');
-  }
-  const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const error = (body as Partial<ApiErrorBody> | null)?.error;
-    throw new ApiRequestError(
-      res.status,
-      error?.code ?? 'UNKNOWN',
-      error?.message ?? `The server returned an error (${res.status}).`,
-    );
-  }
-  return body as T;
+export const errorMessage = (err: unknown) =>
+  err instanceof Error ? err.message : 'Something went wrong.';
+export const hasCode = (err: unknown, ...codes: string[]) =>
+  err instanceof ApiRequestError && codes.includes(err.code);
+
+/** The user this tab is working as; see ACTING_USER_HEADER. */
+let actingUserId: string | undefined;
+let onSessionLost: (message: string) => void = () => {};
+
+export function setActingUser(id: string | undefined) {
+  actingUserId = id;
+}
+export function setSessionLostHandler(handler: (message: string) => void) {
+  onSessionLost = handler;
 }
 
+async function request<T>(method: string, path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (actingUserId) headers.set(ACTING_USER_HEADER, actingUserId);
+
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { ...options, method, headers });
+  } catch {
+    throw new ApiRequestError(
+      0,
+      'NETWORK_ERROR',
+      'Cannot reach the server. Check your connection and try again.',
+    );
+  }
+  const body: unknown = await res.json().catch(() => null);
+  if (res.ok) return body as T;
+
+  const error = (body as Partial<ApiErrorBody> | null)?.error;
+  const failure = new ApiRequestError(
+    res.status,
+    error?.code ?? 'UNKNOWN',
+    error?.message ?? `The server is unavailable (${res.status}). Please try again.`,
+  );
+  if (actingUserId && hasCode(failure, 'SESSION_CHANGED', 'UNAUTHENTICATED')) {
+    onSessionLost(
+      failure.code === 'SESSION_CHANGED' ? failure.message : 'Your demo session has ended.',
+    );
+  }
+  throw failure;
+}
+
+const withJson = (data: unknown): RequestInit => ({
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(data),
+});
+
 export const api = {
-  health: () => request<{ status: string; database: string }>('/health'),
-  demoUsers: () => request<{ users: User[] }>('/demo-users'),
-  signIn: (username: string) =>
-    request<{ user: User }>('/session', { method: 'POST', body: JSON.stringify({ username }) }),
-  documents: () => request<DocumentList>('/documents'),
+  demoUsers: () => request<{ users: User[] }>('GET', '/demo-users'),
+  currentUser: () => request<{ user: User }>('GET', '/session'),
+  signIn: (username: string) => request<{ user: User }>('POST', '/session', withJson({ username })),
+
+  listDocuments: () => request<DocumentList>('GET', '/documents'),
+  getDocument: (id: string) =>
+    request<DocumentDetail>('GET', `/documents/${encodeURIComponent(id)}`),
+  createDocument: (input: { title?: string; content?: RichTextNode }) =>
+    request<DocumentDetail>('POST', '/documents', withJson(input)),
+  updateDocument: (
+    id: string,
+    input: { version: number; title?: string; content?: RichTextNode },
+  ) => request<DocumentDetail>('PATCH', `/documents/${id}`, withJson(input)),
+  importFile: (file: File) =>
+    request<DocumentDetail>('POST', '/documents/import', {
+      headers: {
+        'Content-Type': 'text/plain',
+        'X-File-Name': encodeURIComponent(file.name.toWellFormed()),
+      },
+      body: file,
+    }),
+
+  listShares: (id: string) => request<{ sharedWith: User[] }>('GET', `/documents/${id}/shares`),
+  share: (id: string, username: string) =>
+    request<{ sharedWith: User[] }>('POST', `/documents/${id}/shares`, withJson({ username })),
+  revokeShare: (id: string, userId: string) =>
+    request<{ sharedWith: User[] }>('DELETE', `/documents/${id}/shares/${userId}`),
 };
