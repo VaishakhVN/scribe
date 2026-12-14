@@ -49,10 +49,13 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
 
   const refreshList = useCallback(async () => {
     try {
-      setDocuments(await api.listDocuments());
+      const list = await api.listDocuments();
+      setDocuments(list);
       setListError(undefined);
+      return list;
     } catch (err) {
       setListError(errorMessage(err));
+      return undefined;
     }
   }, []);
 
@@ -80,12 +83,58 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
     else showInUrl();
   }, [refreshList, openDocument]);
 
-  // Picks up documents that were shared or revoked while this tab was in the background.
+  // Picks up sharing changes made while this tab was in the background.
   useEffect(() => {
-    const onFocus = () => void refreshList();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [refreshList]);
+    const onFocus = async () => {
+      const list = await refreshList();
+      if (!list || view.kind !== 'open') return;
+      const { id, role, owner } = view.document;
+      const listed = [...list.owned, ...list.shared].find((d) => d.id === id);
+      // Unsaved edits are never replaced: saving them explains the change instead.
+      if (!listed || listed.role === role || editorRef.current?.isDirty()) return;
+
+      const request = latestOpen.current;
+      const document = await api.getDocument(id).catch(() => undefined);
+      if (!document || request !== latestOpen.current || editorRef.current?.isDirty()) return;
+      setView({ kind: 'open', document });
+      const change = document.role === 'viewer' ? 'can now only view' : 'can now edit';
+      setNotice({ tone: 'info', text: `${owner.displayName} changed your access. You ${change} this document.` });
+    };
+    const listener = () => void onFocus();
+    window.addEventListener('focus', listener);
+    return () => window.removeEventListener('focus', listener);
+  }, [refreshList, view]);
+
+  // Tells apart the tabs and windows of different users.
+  const openId = view.kind === 'open' ? view.document.id : view.kind === 'empty' ? undefined : view.id;
+  const openTitle =
+    view.kind === 'open'
+      ? ([...(documents?.owned ?? []), ...(documents?.shared ?? [])].find((d) => d.id === openId)
+          ?.title ?? view.document.title)
+      : undefined;
+  useEffect(() => {
+    document.title = [openTitle, user.displayName, 'Scribe'].filter(Boolean).join(' · ');
+    return () => {
+      document.title = 'Scribe';
+    };
+  }, [openTitle, user.displayName]);
+
+  // On narrow screens, keyboard focus follows the menu in and back out.
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuWasOpen = useRef(false);
+  useEffect(() => {
+    if (menuOpen) document.querySelector<HTMLElement>('#sidebar button')?.focus();
+    else if (menuWasOpen.current) menuButton.current?.focus();
+    menuWasOpen.current = menuOpen;
+  }, [menuOpen]);
+
+  // Waits for `busy` to end, because nothing can take focus while the page is inert.
+  const focusNewTitle = useRef(false);
+  useEffect(() => {
+    if (busy || !focusNewTitle.current) return;
+    focusNewTitle.current = false;
+    editorRef.current?.focusTitle();
+  }, [busy]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -123,7 +172,11 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
 
   const createDocument = () =>
     leaveDocument(
-      () => void runBlocking(async () => showNewDocument(await api.createDocument({}))),
+      () =>
+        void runBlocking(async () => {
+          showNewDocument(await api.createDocument({}));
+          focusNewTitle.current = true;
+        }),
     );
 
   function importFile(file: File) {
@@ -144,8 +197,6 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
 
   const switchUser = (username: string) =>
     leaveDocument(() => void runBlocking(() => signIn(username)));
-
-  const openId = view.kind === 'open' ? view.document.id : view.kind === 'empty' ? undefined : view.id;
 
   return (
     <div className={`workspace ${menuOpen ? 'menu-open' : ''}`} inert={busy} aria-busy={busy}>
@@ -170,6 +221,7 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
       <main className="main" inert={menuOpen}>
         <div className="mobile-bar">
           <button
+            ref={menuButton}
             className="button"
             aria-expanded={menuOpen}
             aria-controls="sidebar"
@@ -243,8 +295,8 @@ export function Workspace({ user, users, sessionLost, signIn }: Props) {
         )}
         {view.kind === 'open' && (
           <DocumentEditor
-            // Includes the version so that loading the latest version starts afresh.
-            key={`${view.document.id}:${view.document.version}`}
+            // Includes the version and role so that loading a changed document starts afresh.
+            key={`${view.document.id}:${view.document.version}:${view.document.role}`}
             ref={editorRef}
             document={view.document}
             users={users}

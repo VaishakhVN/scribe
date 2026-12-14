@@ -85,19 +85,24 @@ export function Sidebar(props: Props) {
       </div>
 
       <div className="demo-user">
-        <label htmlFor="demo-user">Demo user</label>
-        <select
-          id="demo-user"
-          value={user.username}
+        <h2 id="demo-user">Demo user</h2>
+        {/* Buttons, not a menu: arrow keys in a closed menu would switch user at once. */}
+        <div
+          className="user-switch"
+          role="group"
+          aria-labelledby="demo-user"
           aria-describedby="demo-user-help"
-          onChange={(event) => props.onSwitchUser(event.target.value)}
         >
           {users.map((u) => (
-            <option key={u.id} value={u.username}>
+            <button
+              key={u.id}
+              aria-pressed={u.id === user.id}
+              onClick={() => u.id !== user.id && props.onSwitchUser(u.username)}
+            >
               {u.displayName}
-            </option>
+            </button>
           ))}
-        </select>
+        </div>
         <p id="demo-user-help" className="hint">
           Switching needs no password. It is not real authentication.
         </p>
@@ -140,7 +145,8 @@ function Section({ heading, empty, documents, openId, onOpen }: SectionProps) {
                 {d.title}
               </span>
               <small>
-                {d.role === 'editor' && `From ${d.owner.displayName} · `}
+                {d.role !== 'owner' && `From ${d.owner.displayName} · `}
+                {d.role === 'viewer' && 'View only · '}
                 {dateFormat.format(new Date(d.updatedAt))}
               </small>
             </button>

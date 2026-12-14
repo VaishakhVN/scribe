@@ -1,7 +1,7 @@
 import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Share2 } from 'lucide-react';
-import { type Ref, useEffect, useImperativeHandle, useState } from 'react';
+import { Eye, Share2 } from 'lucide-react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { DocumentDetail, RichTextNode, User } from '../shared/types';
 import { schemaExtensions } from './editorExtensions';
 import { ShareDialog } from './ShareDialog';
@@ -14,6 +14,8 @@ const extensions = [...schemaExtensions, Placeholder.configure({ placeholder: 'S
 export interface EditorHandle {
   isDirty: () => boolean;
   saveAll: () => Promise<boolean>;
+  /** Selects the title of a new document, so that typing names it. */
+  focusTitle: () => void;
 }
 
 interface Props {
@@ -25,20 +27,24 @@ interface Props {
   onSaveCopy: (title: string, content: RichTextNode) => void;
 }
 
-/** Edits one document. The parent remounts it (via `key`) for each document it opens. */
+/** Shows one document, editable unless the user is a viewer. The parent remounts it (via `key`) for each document it opens. */
 export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, onSaveCopy }: Props) {
   const [sharing, setSharing] = useState(false);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
   const isOwner = document.role === 'owner';
+  const canEdit = document.role !== 'viewer';
 
   const editor = useEditor({
     extensions,
     content: document.content,
+    editable: canEdit,
     editorProps: {
       attributes: {
         class: 'page',
-        role: 'textbox',
-        'aria-multiline': 'true',
         'aria-label': 'Document content',
+        ...(canEdit
+          ? { role: 'textbox', 'aria-multiline': 'true' }
+          : { role: 'region', tabindex: '0' }), // focusable, so the keyboard can scroll it
       },
     },
     onUpdate: () => draft.contentChanged(),
@@ -46,7 +52,11 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
   const getContent = () => editor.getJSON() as RichTextNode;
   const draft = useDocumentDraft(document, getContent, onSaved);
 
-  useImperativeHandle(ref, () => ({ isDirty: draft.isDirty, saveAll: draft.saveAll }));
+  useImperativeHandle(ref, () => ({
+    isDirty: draft.isDirty,
+    saveAll: draft.saveAll,
+    focusTitle: () => titleInput.current?.select(),
+  }));
 
   // Ctrl+S / Cmd+S saves instead of opening the browser's save dialog.
   useEffect(() => {
@@ -74,6 +84,7 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
         <div className="document-title">
           {isOwner ? (
             <TitleField
+              ref={titleInput}
               value={draft.title}
               onChange={draft.setTitle}
               onDone={() => editor.commands.focus('start')}
@@ -82,26 +93,35 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
             <>
               <h1>{draft.title}</h1>
               <p className="shared-note">
-                Shared by {document.owner.displayName}. You can edit the content.
+                Shared by {document.owner.displayName}. You can{' '}
+                {canEdit ? 'edit the content.' : 'read this document but not change it.'}
               </p>
             </>
           )}
         </div>
         <div className="document-actions">
-          <SaveStatus dirty={draft.dirty} saving={draft.saving} failed={draft.problem !== null} />
+          {canEdit ? (
+            <SaveStatus dirty={draft.dirty} saving={draft.saving} failed={draft.problem !== null} />
+          ) : (
+            <span className="view-only">
+              <Eye aria-hidden="true" /> View only
+            </span>
+          )}
           {isOwner && (
             <button className="button" onClick={() => setSharing(true)}>
               <Share2 /> Share
             </button>
           )}
-          <button
-            className="button primary"
-            title="Save (Ctrl+S)"
-            disabled={!draft.dirty || draft.saving}
-            onClick={() => void draft.save()}
-          >
-            Save
-          </button>
+          {canEdit && (
+            <button
+              className="button primary"
+              title="Save (Ctrl+S)"
+              disabled={!draft.dirty || draft.saving}
+              onClick={() => void draft.save()}
+            >
+              Save
+            </button>
+          )}
         </div>
       </header>
 
@@ -113,7 +133,7 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
         />
       )}
 
-      <Toolbar editor={editor} />
+      {canEdit && <Toolbar editor={editor} />}
       <EditorContent editor={editor} className="page-area" />
 
       {sharing && (
@@ -155,6 +175,10 @@ function SaveProblemBanner({ problem, onLoadLatest, onSaveCopy }: SaveProblemBan
       heading: 'Someone else saved a newer version',
       body: 'Your edits were not saved, and the newer version was not overwritten. Your edits are still here. Keep them in a separate document, or discard them and open the latest version.',
     },
+    'read-only': {
+      heading: 'Your access is now view only',
+      body: 'Your edits were not saved, but they are still here. Keep them in a document of your own, or discard them and open the shared version.',
+    },
     'no-access': {
       heading: 'You no longer have access to this document',
       body: 'Your edits were not saved, but they are still here. You can keep them in a document of your own.',
@@ -173,7 +197,7 @@ function SaveProblemBanner({ problem, onLoadLatest, onSaveCopy }: SaveProblemBan
           <button className="button" onClick={onSaveCopy}>
             Save my edits as a copy
           </button>
-          {problem.kind === 'conflict' && (
+          {problem.kind !== 'no-access' && (
             <button className="button danger" onClick={onLoadLatest}>
               Discard my edits and load latest
             </button>
