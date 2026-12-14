@@ -161,3 +161,4 @@ Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
 | `npm run build` (includes type checks) | Passed |
 | `npm test` | 50 of 50 passed |
 | `npm run test:e2e` | 10 of 10 passed in Chromium |
+| Secret audit of all files in every commit | No keys, tokens, private keys, hosted database addresses or local paths. Only the local Docker credentials and a dummy test address |
