@@ -126,5 +126,7 @@ a test using real editor output, and browser tests for nine named scenarios.
 | Tab and user check removed on purpose | Caught by a browser test |
 | Used by hand in a browser at 1280 px | User switch, writing, sharing dialog, unsaved dialog |
 | Screenshots inspected at 320, 375 and 1280 px | No horizontal overflow |
+| Fresh clone on Windows: install, build, both test suites | Passed, 50 of 50 and 9 of 9 |
+| Fresh clone in a Linux `node:24` container, using the `render.yaml` build and start commands | Built, started, health and index returned 200 |
 
 Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
