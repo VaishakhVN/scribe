@@ -56,6 +56,8 @@ real checks and stop for review.
 | Missing or unreachable database at startup | Clear message, exit code 1 |
 | `npm run dev` in a browser | Alice, Bob and Charlie each saw the correct owned and shared lists |
 | `npm audit` | 0 vulnerabilities |
+| Fresh clone on Windows: `npm ci`, build, test | Passed, 34 of 34 |
+| Fresh clone in a Linux `node:24` container, using the `render.yaml` build and start commands | Built, started, health and index returned 200 |
 
 The tests passed on their first run, so five protections were broken on purpose, one
 at a time, to check that the tests notice. All five were caught: version check (2 tests
