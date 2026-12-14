@@ -143,6 +143,33 @@ Returning to the window was simulated with a focus event. The run created one do
 verification test", owned by Alice with Bob as Editor and Charlie as Viewer. Rolling back was
 rehearsed locally but not on the live site.
 
+### After the final design (December 13, 2026, commit `bc75bcd`)
+
+An interface-only release: no server, database or dependency change. Run by Claude Code with an
+automated Chromium browser and direct API requests:
+
+| Check | Result |
+| --- | --- |
+| Deployment | Succeeded; health up; same compiled files as the local build |
+| The six existing documents, compared before and after | Titles, content, versions, owners, dates and shares identical |
+| Sessions from before the deployment | Still signed in |
+| Meeting notes template | Created an editable document; title, headings and text intact after a refresh |
+| Back button with unsaved edits | Asked first, then saved |
+| My documents, Shared with me, title search | Passed; Bob could not find a document that was not shared with him |
+| Access before sharing | Bob and Charlie refused (404) |
+| Viewer | Read-only in the interface; direct save refused (403) and the stored version unchanged |
+| Editor | Could save; could not list who has access (403) |
+| Version conflict | Alice's older copy refused; Bob's save intact |
+| Revoking access | Refused at once (404) |
+| Unsupported file (`.pdf`) | Refused with an explanation |
+| Themes | System dark theme followed; the chosen theme survived a refresh |
+| 375 px width | No horizontal overflow; menu and navigation work |
+
+The first attempt at the direct Viewer save used the wrong HTTP method, a mistake in the check
+itself; the result above is from the corrected request. A successful `.txt` import was not
+repeated on the live site for this release. The run created one document, "Final release
+check", owned by Alice and shared with nobody.
+
 ## 4. Remove specific test documents
 
 The application has no delete, so the operator does this in Neon's **SQL Editor**, with the
@@ -186,6 +213,11 @@ become editors, as they were before. Documents, users and sessions are not touch
 3. Check `/api/health`, then the **Sharing** and **Roles** items in section 3.
 
 ## 6. Roll back
+
+**To undo only the final design,** roll back in Render to the deploy of commit `0495a60`. It has
+the same database structure and permissions, so no database step is needed. Then do step 5.
+
+The rest of this section is for going back to before roles.
 
 **Risk: the previous version (`v1.0-checkpoint`) ignores roles, so every viewer could edit.**
 The steps below remove viewers' access first. Prefer fixing the problem in a new version when

@@ -5,7 +5,7 @@ the Drive folder remain.
 
 | Item | Status |
 | --- | --- |
-| Source code | Complete: Milestones 1 to 3, plus Viewer and Editor roles as the one optional feature. The GitHub repository is private, so reviewers need the copy in the Drive folder |
+| Source code | Complete: Milestones 1 to 3, Viewer and Editor roles as the one optional feature, and a final design pass. The GitHub repository is private, so reviewers need `scribe-source.zip` in the Drive folder |
 | Live deployment URL | <https://scribe-vmtq.onrender.com> |
 | Walkthrough video (3 to 5 minutes) | Not recorded |
 | Public Google Drive folder | Not created |
@@ -43,8 +43,9 @@ the Drive folder remain.
 - No deletion, real-time editing, comments or version history.
 - An open document picks up a changed role when its window regains focus, not instantly. The
   server applies the change at once.
-- Automated browser tests cover Chromium only. The candidate checked part of an earlier version
-  in Firefox; see `AI_WORKFLOW.md`.
+- Search covers document titles, not their text.
+- The automated browser tests run in Chromium only. `AI_WORKFLOW.md` lists what was checked in
+  Firefox.
 
 ## Reviewer instructions
 

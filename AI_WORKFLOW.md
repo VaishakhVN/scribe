@@ -440,4 +440,13 @@ Not verified: Firefox, Safari, real phones and screen readers.
 | Automated accessibility check (axe), both themes, at 1280, 820 and 375 px | No violations in 56 checks |
 | Server, shared, saving, editor schema and dependency files | Unchanged |
 
-Not verified: Firefox for this version, Safari, real phones and screen readers.
+Claude Code also opened the development build in the installed Firefox 162 and checked sign-in,
+the document list, the theme switch and opening a document. The full suite runs in Chromium only.
+
+Not verified: Safari, real phones and screen readers.
+
+### Release
+
+The candidate approved the final design and asked for it to be merged and deployed, with no
+further feature development. Claude Code merged it unchanged, compared every live document before
+and after, and tested the live site. `DEPLOYMENT.md` has the results.

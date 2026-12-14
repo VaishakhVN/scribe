@@ -33,6 +33,9 @@ npm run dev              # open http://localhost:5173
 
 Tables and demo data are created when the server starts.
 
+If the browser cannot connect to `localhost:5173`, stop the command, run `npm run dev:server` and
+`npm run dev:client -- --host 127.0.0.1` in two terminals, and open <http://127.0.0.1:5173>.
+
 ## Demo users
 
 Sign in as **Alice**, **Bob** or **Charlie**, and switch at the bottom of the sidebar.
