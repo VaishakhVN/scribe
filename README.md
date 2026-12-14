@@ -102,12 +102,9 @@ Errors always have the shape `{ "error": { "code", "message", "details"? } }`.
 
 ## Deployment
 
-`render.yaml` describes one Render web service backed by a Neon database. It has
-not been deployed or tested on Render yet.
-
-1. Create a Neon project and copy its connection string.
-2. Push this repository to GitHub and create a Render Blueprint from it.
-3. Enter the connection string as `DATABASE_URL` when Render asks.
+The application runs as one free Render web service with a free Neon database. It is not
+deployed yet. [DEPLOYMENT.md](DEPLOYMENT.md) has the steps, the cost notes and a checklist
+for verifying a deployment.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and
 [AI_WORKFLOW.md](AI_WORKFLOW.md) for how AI was used.

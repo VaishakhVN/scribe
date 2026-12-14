@@ -3,20 +3,30 @@
 The product is called **Scribe**. It had the working name Draftspace during Milestones 1
 to 3, and the repository, package and database still use that name.
 
-Tool: Claude Code (Claude Opus 5.5). This log records what happened, including
-mistakes. Entries about AI work were written by the AI and should be reviewed by the
-candidate before submission.
+## Who did what
+
+| | Role |
+| --- | --- |
+| **ChatGPT** | Analysed the requirements, recommended the architecture, split the work into milestones, drafted the implementation prompts, and later reviewed the source on GitHub |
+| **Claude Code** (Claude Opus 5.5) | Wrote the code, tests and documentation, made the implementation decisions listed below, and ran the checks listed under "Verification" |
+| **Candidate** | Directed both tools, supplied the prompts, approved or changed direction between milestones, named the product, authorized the repository, and is responsible for the submission |
+
+Claude Code writes this log. It did not see the ChatGPT conversations, so ChatGPT's part is
+recorded as the candidate reported it. Because ChatGPT helped write the prompts, a
+requirement or decision that appears in a prompt is not necessarily the candidate's own
+idea. "Approved" below means the candidate accepted it, not that they originated it or
+verified it personally. No check recorded here so far was performed by the candidate.
 
 ## Milestone 1 (December 13, 2026)
 
 ### Prompt
 
-The candidate supplied one detailed brief: the requirements, a proposed stack, the
-access model, engineering standards, six milestones and a list of features to leave
-out. It asked the AI to assess the architecture, implement Milestone 1 only, run
+The candidate supplied one detailed brief, prepared with ChatGPT: the requirements, a
+proposed stack, the access model, engineering standards, six milestones and a list of
+features to leave out. It asked Claude Code to assess the architecture, implement Milestone 1 only, run
 real checks and stop for review.
 
-### Specified in the candidate's brief
+### Specified in the brief (candidate and ChatGPT)
 
 - React, TypeScript, Vite, Tiptap 3, Express, PostgreSQL with `pg`, Zod, Vitest,
   Supertest, Playwright, Docker Compose, Render and Neon, as a single deployable app.
@@ -25,7 +35,7 @@ real checks and stop for review.
 - Demo accounts clearly labelled as not production authentication.
 - No real-time editing, comments, version history, PDF export or DOCX parsing.
 
-### Chosen by the AI (reviewed by the candidate after the milestone; see below)
+### Chosen by Claude Code (approval recorded below)
 
 - Keep the proposed architecture. No simpler alternative was judged worth a change.
 - One npm package instead of separate client and server workspaces.
@@ -44,7 +54,7 @@ real checks and stop for review.
 
 ### Problems found and corrected
 
-1. **The development page did not load.** The AI configured the Vite proxy for `/api`,
+1. **The development page did not load.** Claude Code configured the Vite proxy for `/api`,
    which is a prefix match and also captured the client module `/api.ts`. The build and
    all API tests passed; opening the page in a browser exposed it. The rule is now `/api/`.
 2. **One scaffolding command was too long for Windows.** It did not run and was split up.
@@ -69,9 +79,9 @@ restart (1) and the nesting limit (1). The code was then restored and passed aga
 
 Not verified: anything on Render or Neon.
 
-### Candidate review
+### Approval
 
-The candidate reviewed the Milestone 1 report and explicitly approved:
+After the Milestone 1 report, the candidate's next prompt approved:
 
 - 404 for inaccessible documents.
 - Owner-only renaming and sharing management, with shared users able to edit content.
@@ -88,12 +98,14 @@ were not named in that approval.
 
 ### Prompt
 
-The candidate asked for both milestones together, with priority on a complete, usable
+The prompt asked for both milestones together, with priority on a complete, usable
 application over visual refinement. The brief required explicit saving, conflict handling
 without silent overwrites, protection of unsaved edits, `.txt` import, a sharing dialog,
 a test using real editor output, and browser tests for nine named scenarios.
 
-### Chosen by the AI, pending candidate review
+### Chosen by Claude Code
+
+The first, third, fourth and fifth items were approved in the next prompt.
 
 - On a conflict, offer "save as a copy" or "load latest", and no forced overwrite.
 - Keep edits on screen when access was revoked, and let the user save them as a copy.
@@ -136,7 +148,7 @@ Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
 
 ## Pre-deployment changes (December 13, 2026)
 
-### Candidate decisions
+### Decisions in the candidate's prompt
 
 - Named the product **Scribe**, keeping internal identifiers where a change was unnecessary.
 - Approved the cross-tab identity protection, server-side text import, resolving conflicts
@@ -144,9 +156,10 @@ Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
 - Required the public demo to say that it is a shared sandbox and that users should not
   enter private information.
 - Authorized a private GitHub repository and a push after a secret audit.
-- Chose to test the application personally in Firefox before any public deployment.
+- Required a personal Firefox test before any public deployment. Its result had not been
+  reported when this section was written.
 
-### Done by the AI
+### Done by Claude Code
 
 - Renamed the visible product, the seeded welcome document and the planned Render service,
   whose name becomes part of the public address.
@@ -162,3 +175,33 @@ Not verified: Firefox, Safari, physical phones, screen readers, Render and Neon.
 | `npm test` | 50 of 50 passed |
 | `npm run test:e2e` | 10 of 10 passed in Chromium |
 | Secret audit of all files in every commit | No keys, tokens, private keys, hosted database addresses or local paths. Only the local Docker credentials and a dummy test address |
+
+## Deployment preparation (December 13, 2026)
+
+### Independent source review by ChatGPT
+
+The candidate had ChatGPT review the GitHub repository, including `render.yaml`,
+`README.md`, `ARCHITECTURE.md`, `AI_WORKFLOW.md`, `documents.ts` and `auth.ts`. As reported
+by the candidate, it confirmed server-side access checks, database-level version checks,
+database-backed sessions and configuration through environment variables. It was a review of
+source code, not a test of the running application.
+
+### Done by Claude Code
+
+- Reviewed the database connection against Neon's documentation. No code change was needed.
+- Fixed the Node version and region in `render.yaml`. It previously asked for Node "24",
+  a form that Render's documentation does not describe.
+- Wrote `DEPLOYMENT.md` and corrected this log's attribution, which had credited the
+  candidate alone with content prepared with ChatGPT.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Neon's public certificate, TLS handshake only, no account used | Trusted by Node without extra configuration |
+| API tests through required TLS and PgBouncer transaction pooling, as a local stand-in for Neon | 50 of 50 passed |
+| Connection string as Neon issues it (`sslmode=require`) | Works with full certificate checks, and logs a driver warning |
+| Same string with `sslmode=verify-full` | Works, no warning |
+| Untrusted certificate, or a connection without TLS | Refused at startup with a clear message |
+
+Not verified: a real Neon database, and anything on Render.

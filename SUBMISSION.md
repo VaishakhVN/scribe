@@ -21,8 +21,8 @@ Draft. The application is complete locally; deployment and the video remain.
 | Persistence | Done | Browser tests reload the page |
 | Validation and error handling | Done | API and browser tests |
 | Automated tests | Done | 50 API and contract tests, 10 browser tests |
-| Public deployment | Not done | `render.yaml` is written but untested on Render |
-| Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md` |
+| Public deployment | Not done | `DEPLOYMENT.md` and `render.yaml` are ready but untested on Render |
+| Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md` |
 
 ## Screenshots
 

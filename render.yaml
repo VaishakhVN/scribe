@@ -1,9 +1,11 @@
-# Render Blueprint. Not deployed yet; see README "Deployment".
+# Render Blueprint. Steps are in DEPLOYMENT.md.
+# One free web service and nothing else: no database, disk, worker or preview.
 services:
   - type: web
     name: scribe # Becomes part of the public address.
     runtime: node
-    plan: free
+    plan: free # Keep this line: Render creates a paid service when it is missing.
+    region: ohio # Cannot be changed later. Keep close to the Neon project.
     # NODE_ENV=production makes npm skip devDependencies, which the build needs.
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
@@ -13,6 +15,6 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "24"
+        value: 24.22.3 # The version used for local testing.
       - key: DATABASE_URL
         sync: false # Entered in the Render dashboard, never committed.
