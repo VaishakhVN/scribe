@@ -114,3 +114,35 @@ because the application has no delete.
 Not verified: waking up after a long idle period, Render's **Restart service** button,
 and Render's billing page. The candidate separately tested part of the live site in Firefox;
 `AI_WORKFLOW.md` lists exactly what was reported.
+
+## 4. Remove specific test documents
+
+The application has no delete, so the operator does this in Neon's **SQL Editor**, with the
+production branch and database selected. Never reset the database or drop tables for this.
+
+**Step 1.** List the documents. This changes nothing. A document's id is also the last part
+of its address, `/d/<id>`.
+
+```sql
+SELECT d.id, d.title, u.username AS owner, d.created_at
+FROM documents d JOIN users u ON u.id = d.owner_id
+ORDER BY d.created_at DESC;
+```
+
+**Step 2.** Delete only the ids you chose. For several, separate them with commas:
+`IN ('first-id', 'second-id')`.
+
+```sql
+DELETE FROM documents
+WHERE id IN ('PASTE-ID-HERE')
+  AND id <> '00000000-0000-4000-8000-000000000101'
+RETURNING id, title;
+```
+
+- **This is permanent.** Compare each id with step 1 before running it.
+- Use ids, not titles: titles such as "Untitled document" can repeat.
+- The last condition protects "Welcome to Scribe" even if its id is pasted by mistake.
+- The result lists exactly what was removed. Sharing records for those documents go with
+  them; users, sessions and other documents are not affected.
+- Anyone editing a deleted document sees that they no longer have access, and can save their
+  text as a copy.

@@ -114,4 +114,5 @@ mismatch with `409 SESSION_CHANGED`. The header only narrows access, never grant
 
 Out of scope: real-time editing, comments, version history, PDF export, DOCX import
 and production authentication. Deleting documents was not in the requirements and is
-not implemented.
+not implemented: in a shared demo, any visitor could use it to remove the examples.
+`DEPLOYMENT.md` describes how the operator removes specific documents.

@@ -4,6 +4,7 @@ import { IMPORT_MAX_LABEL } from '../shared/limits';
 import type { DocumentList, DocumentSummary, User } from '../shared/types';
 import { Brand } from './Brand';
 import { SandboxNotice } from './SandboxNotice';
+import { TwoUserTip } from './TwoUserTip';
 
 interface Props {
   user: User;
@@ -100,6 +101,7 @@ export function Sidebar(props: Props) {
         <p id="demo-user-help" className="hint">
           Switching needs no password. It is not real authentication.
         </p>
+        <TwoUserTip />
         <SandboxNotice />
       </div>
     </nav>
@@ -134,7 +136,9 @@ function Section({ heading, empty, documents, openId, onOpen }: SectionProps) {
               aria-current={d.id === openId ? 'page' : undefined}
               onClick={() => onOpen(d.id)}
             >
-              <span className="name">{d.title}</span>
+              <span className="name" title={d.title}>
+                {d.title}
+              </span>
               <small>
                 {d.role === 'editor' && `From ${d.owner.displayName} · `}
                 {dateFormat.format(new Date(d.updatedAt))}

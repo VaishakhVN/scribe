@@ -337,6 +337,62 @@ test('warns that the demo is shared, before and after sign-in', async ({ browser
   await expect(notice).toBeVisible();
 });
 
+test('suggests a private window for using two demo users at once', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/');
+  const tip = page.getByText('open one of them in a private window');
+  await expect(tip).toBeVisible();
+  await page.getByRole('button', { name: 'Alice', exact: true }).click();
+  await expect(page.getByText('Hello, Alice')).toBeVisible();
+  await expect(tip).toBeVisible();
+});
+
+test('shows that the owner can edit the title', async ({ browser }) => {
+  const page = await openAs(browser, 'Alice');
+  await createSaved(page, uniqueTitle('Editable'), 'text');
+  // Without hovering or focusing: touch screens have no hover.
+  await expect(title(page)).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.getByTitle('Rename document').locator('svg')).toBeVisible();
+
+  // A title is one line: pasted line breaks become spaces and Enter moves to the text.
+  const pasted = uniqueTitle('Pasted');
+  await title(page).fill(`${pasted}\nsecond line`);
+  await expect(title(page)).toHaveValue(`${pasted} second line`);
+  await title(page).press('Enter');
+  await expect(editor(page)).toBeFocused();
+  await expect(title(page)).toHaveValue(`${pasted} second line`);
+});
+
+for (const width of [1280, 375]) {
+  test(`keeps long titles readable at ${width}px`, async ({ browser }) => {
+    const page = await openAs(browser, 'Alice');
+    await page.setViewportSize({ width, height: 740 });
+    const name = `${uniqueTitle('Long')} ${'planning notes for the spring launch '.repeat(3)}end`;
+    await page.getByRole('button', { name: 'New document' }).last().click();
+    await title(page).fill(name);
+    await save(page);
+
+    const hidden = await title(page).evaluate((el) => ({
+      x: el.scrollWidth - el.clientWidth,
+      y: el.scrollHeight - el.clientHeight,
+    }));
+    expect(hidden).toEqual({ x: 0, y: 0 });
+
+    if (width < 760) await page.getByRole('button', { name: 'Documents', exact: true }).click();
+    const entry = section(page, 'Owned by me').getByTitle(name);
+    await expect(entry).toBeVisible();
+    const layout = await entry.evaluate((el) => {
+      const list = el.closest('.document-lists')!;
+      return {
+        shortened: el.scrollWidth > el.clientWidth,
+        ellipsis: getComputedStyle(el).textOverflow,
+        listOverflow: list.scrollWidth - list.clientWidth,
+      };
+    });
+    expect(layout).toEqual({ shortened: true, ellipsis: 'ellipsis', listOverflow: 0 });
+  });
+}
+
 test('works on a narrow screen', async ({ browser }) => {
   const page = await openAs(browser, 'Alice');
   await page.setViewportSize({ width: 375, height: 740 });

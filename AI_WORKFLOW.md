@@ -248,3 +248,38 @@ Not reported, so not claimed as tested in Firefox: formatting after a refresh, e
 the shared user, refusal of uninvited users, revoking access, version conflicts, protection
 of unsaved edits, undo and redo, rejected import files and narrow screens. Claude Code
 tested these in Chromium.
+
+## Usability improvements (December 13, 2026)
+
+### Candidate feedback
+
+After testing in Firefox, the candidate asked for four improvements to be investigated and
+proposed before any change: a title that is more obviously editable, better presentation of
+long titles, a tip about using a private window for a second user, and a safe way to remove
+specific test documents.
+
+### Proposed by Claude Code and approved by the candidate
+
+1. A permanent border, pencil icon and tooltip on the owner's title.
+2. Titles that wrap in the document header and end in "…" in the sidebar.
+3. A one-sentence private-window tip at sign-in and in the sidebar.
+4. A documented database procedure instead of a Delete button, because any visitor to the
+   shared demo could delete the examples. The candidate does the cleanup; Claude Code deleted
+   no production documents.
+
+### Problems found and corrected
+
+- **One long title widened the whole sidebar list,** cutting off text without "…", including
+  text unrelated to that title. Claude Code found this while investigating the feedback.
+- The first height limit for wrapped titles hid the last line of a 137-character title on a
+  phone. A new test caught it, and the limit was raised. Titles near the 200-character
+  maximum may still scroll on narrow screens.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 50 of 50 passed |
+| `npm run test:e2e` | 14 of 14 passed in Chromium, including 4 new tests |
+| The 4 new tests against the previous interface | All failed, as they should |
+| Cleanup statement on the local test database | Removed only the chosen document and its share; the welcome document was kept although its id was included |

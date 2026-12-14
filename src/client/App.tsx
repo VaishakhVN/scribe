@@ -9,6 +9,7 @@ import {
 } from './api';
 import { Brand } from './Brand';
 import { SandboxNotice } from './SandboxNotice';
+import { TwoUserTip } from './TwoUserTip';
 import { Workspace } from './Workspace';
 
 /** Loads the demo users and the current session, then shows sign-in or the workspace. */
@@ -91,6 +92,7 @@ export function App() {
             </button>
           ))}
         </div>
+        <TwoUserTip />
       </main>
     );
   }

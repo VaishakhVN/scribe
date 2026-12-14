@@ -20,7 +20,7 @@ Draft. The application is complete and deployed; the video and the Drive folder 
 | Owned and shared documents shown separately | Done | Browser test |
 | Persistence | Done | Browser tests reload the page |
 | Validation and error handling | Done | API and browser tests |
-| Automated tests | Done | 50 API and contract tests, 10 browser tests |
+| Automated tests | Done | 50 API and contract tests, 14 browser tests |
 | Public deployment | Done | Results in `DEPLOYMENT.md` |
 | Setup and architecture documentation | Done | `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md` |
 

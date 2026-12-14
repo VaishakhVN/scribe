@@ -2,10 +2,10 @@ import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { Share2 } from 'lucide-react';
 import { type Ref, useEffect, useImperativeHandle, useState } from 'react';
-import { TITLE_MAX_LENGTH } from '../shared/limits';
 import type { DocumentDetail, RichTextNode, User } from '../shared/types';
 import { schemaExtensions } from './editorExtensions';
 import { ShareDialog } from './ShareDialog';
+import { TitleField } from './TitleField';
 import { Toolbar } from './Toolbar';
 import { type SaveProblem, useDocumentDraft } from './useDocumentDraft';
 
@@ -73,15 +73,10 @@ export function DocumentEditor({ ref, document, users, onSaved, onLoadLatest, on
       <header className="document-header">
         <div className="document-title">
           {isOwner ? (
-            <input
-              aria-label="Document title"
+            <TitleField
               value={draft.title}
-              maxLength={TITLE_MAX_LENGTH}
-              placeholder="Untitled document"
-              onChange={(event) => draft.setTitle(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') editor.commands.focus('start');
-              }}
+              onChange={draft.setTitle}
+              onDone={() => editor.commands.focus('start')}
             />
           ) : (
             <>
